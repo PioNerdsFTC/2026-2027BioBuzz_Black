@@ -157,7 +157,10 @@ public class Autonomous {
                 Double startRotation = current.startRotation;
 
                 if (startRotation == null) {
-                    startRotation = Math.atan2(50 - start[1], 50 - start[0]);
+                    startRotation = Math.atan2(
+                        Coordination.CENTER_CM - start[1],
+                        Coordination.CENTER_CM - start[0]
+                    );
                 }
 
                 Coordination.setStart(start[0], start[1], startRotation);
@@ -205,7 +208,7 @@ public class Autonomous {
     }
 
     /**
-     * Queue a movement to {x, y, tolerance} in Coordination units, optionally
+     * Queue a movement to {x, y, tolerance} in centimetres, optionally
      * {x, y, tolerance, rotation} where rotation is a target heading in radians.
      */
     public static void requestMovement(double[] xyT) {
@@ -232,7 +235,10 @@ public class Autonomous {
 
         Double rotation = program.startRotation;
         if (rotation == null) {
-            rotation = Math.atan2(50 - start[1], 50 - start[0]);
+            rotation = Math.atan2(
+                Coordination.CENTER_CM - start[1],
+                Coordination.CENTER_CM - start[0]
+            );
         }
 
         Coordination.setStart(start[0], start[1], rotation);
@@ -293,25 +299,15 @@ public class Autonomous {
     }
 
     /**
-     * Waypoints arrive from the dashboard in Coordination units (0-100), but the drive loop works
-     * in centimeters, matching the odometer. Convert both the target and its tolerance here, then
-     * let {@link AutonomousActions#driveToPosition} convert the field error into the drivetrain's
-     * frame via {@link Coordination#fieldToRobot}.
+     * Waypoints arrive from the dashboard in centimetres, matching the odometer. Feed the target
+     * and its tolerance straight to {@link AutonomousActions#driveToPosition}, which converts the
+     * field error into the drivetrain's frame via {@link Coordination#fieldToRobot}.
      */
     private static void drivePositionToward(Step step) {
-        double targetXCm = Coordination.unitsToCm(step.x);
-        double targetYCm = Coordination.unitsToCm(step.y);
-        double currentXCm = Coordination.xCm();
-        double currentYCm = Coordination.yCm();
-
-        double deltaXCm = targetXCm - currentXCm;
-        double deltaYCm = targetYCm - currentYCm;
-        double distanceCm = Math.hypot(deltaXCm, deltaYCm);
-
         AutonomousActions.driveToPosition(
-            targetXCm,
-            targetYCm,
-            Coordination.unitsToCm(step.tolerance),
+            step.x,
+            step.y,
+            step.tolerance,
             holdHeading
         );
     }
@@ -324,13 +320,11 @@ public class Autonomous {
     }
 
     private static boolean isPositionReached(Step step) {
-        double tolerance = Coordination.unitsToCm(step.tolerance);
+        double tolerance = step.tolerance;
 
         return (
-            Math.abs(Coordination.unitsToCm(step.x) - Coordination.xCm()) <=
-                tolerance &&
-            Math.abs(Coordination.unitsToCm(step.y) - Coordination.yCm()) <=
-                tolerance
+            Math.abs(step.x - Coordination.xCm()) <= tolerance &&
+            Math.abs(step.y - Coordination.yCm()) <= tolerance
         );
     }
 

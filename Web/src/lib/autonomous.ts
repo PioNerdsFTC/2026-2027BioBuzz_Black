@@ -14,7 +14,7 @@ export type Piece = 'pollen' | 'nectar';
 export type ActionType = Action['type'];
 
 /**
- * A single autonomous waypoint, in Coordination units (0-100 on both axes).
+ * A single autonomous waypoint, in centimetres on both axes.
  * The robot considers a waypoint reached once it is within `tolerance` on each axis.
  */
 export type Waypoint = {
@@ -29,6 +29,8 @@ export type Waypoint = {
 };
 
 export type Program = {
+	/** Positions are in centimetres; headings are in radians. */
+	units: 'cm';
 	start: { x: number; y: number; rotation?: number };
 	startActions: Action[];
 	waypoints: Waypoint[];
@@ -39,29 +41,42 @@ export type Selection = 'start' | number | null;
 
 export type Alliance = 'red' | 'blue';
 
-/** 1 inch in Coordination units (the field is 144 in. across). */
-export const INCH = 100 / 144;
+/** Field width and depth in centimetres. */
+export const FIELD_CM = 365.75;
+
+/** 1 inch in centimetres. */
+export const INCH = 2.54;
 
 /** Robots must fit in an 18 in. cube. */
 export const ROBOT_SIZE = 18 * INCH;
 
+/** Distance from any field edge to the field centre, in centimetres. */
+export const CENTER = FIELD_CM / 2;
+
+/** Size of one legacy 0-100 Coordination unit, used to migrate saved programs. */
+export const LEGACY_UNIT = FIELD_CM / 100;
+
 export const MAX_DURATION_MS = 30000;
 export const MAX_SHOTS = 8;
+
+/** Largest waypoint tolerance, in centimetres. */
+export const MAX_TOLERANCE = FIELD_CM / 2;
 
 /**
  * Starting positions touching the alliance wall, outside the LOADING ZONE.
  * These replace Coordination's defaults once uploaded.
  */
 export const START_POSITIONS: Record<Alliance, { x: number; y: number }> = {
-	red: { x: round(ROBOT_SIZE / 2), y: 91.5 },
-	blue: { x: round(100 - ROBOT_SIZE / 2), y: 8.5 }
+	red: { x: round(ROBOT_SIZE / 2), y: round(0.915 * FIELD_CM) },
+	blue: { x: round(FIELD_CM - ROBOT_SIZE / 2), y: round(0.085 * FIELD_CM) }
 };
 
-export const DEFAULT_TOLERANCE = 2;
+/** Two legacy Coordination units, preserving the previous default. */
+export const DEFAULT_TOLERANCE = round(2 * LEGACY_UNIT, 2);
 
 /** Default start heading: face the center of the field from the given position. */
 export function headingToCenter(x: number, y: number): number {
-	return normalizeAngle(Math.atan2(50 - y, 50 - x));
+	return normalizeAngle(Math.atan2(CENTER - y, CENTER - x));
 }
 
 export function defaultStartRotation(alliance: Alliance): number {
@@ -84,13 +99,13 @@ export const ACTION_ICONS: Record<ActionType, IconName> = {
 const STORAGE_KEY = 'autonomous-program';
 const LEGACY_STORAGE_KEY = 'autonomous-path';
 
-export function clamp(value: number, min = 0, max = 100): number {
+export function clamp(value: number, min = 0, max = FIELD_CM): number {
 	return Math.min(max, Math.max(min, value));
 }
 
 /** Keep the robot footprint inside the field. */
 export function clampStart(value: number): number {
-	return round(clamp(value, ROBOT_SIZE / 2, 100 - ROBOT_SIZE / 2), 1);
+	return round(clamp(value, ROBOT_SIZE / 2, FIELD_CM - ROBOT_SIZE / 2), 1);
 }
 
 export function round(value: number, digits = 2): number {
@@ -120,6 +135,7 @@ export function defaultAction(type: ActionType, previous?: Action): Action {
 
 export function emptyProgram(alliance: Alliance = 'red'): Program {
 	return {
+		units: 'cm',
 		start: { ...START_POSITIONS[alliance], rotation: defaultStartRotation(alliance) },
 		startActions: [],
 		waypoints: []
@@ -174,16 +190,16 @@ function parseActions(value: unknown): Action[] {
 		.filter(isAction);
 }
 
-function parseWaypoint(value: unknown): Waypoint | null {
+function parseWaypoint(value: unknown, scale = 1): Waypoint | null {
 	if (!value || typeof value !== 'object') return null;
 	const point = value as Record<string, unknown>;
 
 	if (!isNumber(point.x) || !isNumber(point.y) || !isNumber(point.tolerance)) return null;
 
 	return {
-		x: point.x,
-		y: point.y,
-		tolerance: point.tolerance,
+		x: clamp(point.x * scale),
+		y: clamp(point.y * scale),
+		tolerance: clamp(point.tolerance * scale, 0.1, MAX_TOLERANCE),
 		rotation: isNumber(point.rotation) ? normalizeAngle(point.rotation) : undefined,
 		intake: point.intake === true,
 		actions: parseActions(point.actions)
@@ -195,7 +211,9 @@ export function parseProgram(value: unknown, alliance: Alliance = 'red'): Progra
 	if (Array.isArray(value)) {
 		return {
 			...emptyProgram(alliance),
-			waypoints: value.map(parseWaypoint).filter((point) => point !== null)
+			waypoints: value
+				.map((point) => parseWaypoint(point, LEGACY_UNIT))
+				.filter((point) => point !== null)
 		};
 	}
 
@@ -203,21 +221,33 @@ export function parseProgram(value: unknown, alliance: Alliance = 'red'): Progra
 	const json = value as Record<string, unknown>;
 	if (!Array.isArray(json.waypoints)) return null;
 
+	// Programs saved before the switch to centimetres have no units; scale their coordinates.
+	const scale = json.units === 'cm' ? 1 : LEGACY_UNIT;
 	const start = json.start as Record<string, unknown> | null | undefined;
 
+	let startPose = {
+		...START_POSITIONS[alliance],
+		rotation: defaultStartRotation(alliance)
+	};
+
+	if (start && isNumber(start.x) && isNumber(start.y)) {
+		const x = clampStart(start.x * scale);
+		const y = clampStart(start.y * scale);
+
+		startPose = {
+			x,
+			y,
+			rotation: isNumber(start.rotation) ? normalizeAngle(start.rotation) : headingToCenter(x, y)
+		};
+	}
+
 	return {
-		start:
-			start && isNumber(start.x) && isNumber(start.y)
-				? {
-						x: clampStart(start.x),
-						y: clampStart(start.y),
-						rotation: isNumber(start.rotation)
-							? normalizeAngle(start.rotation)
-							: headingToCenter(clampStart(start.x), clampStart(start.y))
-					}
-				: { ...START_POSITIONS[alliance], rotation: defaultStartRotation(alliance) },
+		units: 'cm',
+		start: startPose,
 		startActions: parseActions(json.startActions),
-		waypoints: json.waypoints.map(parseWaypoint).filter((point) => point !== null)
+		waypoints: json.waypoints
+			.map((point) => parseWaypoint(point, scale))
+			.filter((point) => point !== null)
 	};
 }
 

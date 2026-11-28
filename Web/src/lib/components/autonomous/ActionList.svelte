@@ -93,7 +93,10 @@
 					{/each}
 				</span>
 
-				<label class="flex items-center gap-1 text-text-600" title="Launcher speed (0 = launcher default)">
+				<label
+					class="flex items-center gap-1 text-text-600"
+					title="Launcher speed (0 = launcher default)"
+				>
 					at
 					<input
 						type="number"

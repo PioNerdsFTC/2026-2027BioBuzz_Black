@@ -34,31 +34,33 @@ Use `bun run mock:watch` to restart the server when it changes.
 
 ## Endpoints
 
-| Method | Path                                 | Description                                           |
-| ------ | ------------------------------------ | ----------------------------------------------------- |
-| `GET`  | `/dashboard/api/get-health`          | Returns `ok` (200) or `unhealthy` (503).              |
-| `GET`  | `/dashboard/api/trigger-init`        | Returns `ok`, matching the robot controller.          |
-| `GET`  | `/dashboard/api/autonomous/get-path` | Returns the uploaded autonomous program as JSON.      |
-| `POST` | `/dashboard/api/autonomous/set-path` | Body is an autonomous program (see below).            |
-| `POST` | `/dashboard/api/mock/health`         | Body `{ "healthy": false }` to simulate an outage.    |
-| `POST` | `/dashboard/api/mock/log`            | Body `{ "type": "warn", "tag": "Test", "msg": "…" }`. |
-| `POST` | `/dashboard/api/mock/position`       | Body `{ "x": 50, "y": 50, "rotation": 1.57 }`.        |
+| Method | Path                                 | Description                                             |
+| ------ | ------------------------------------ | ------------------------------------------------------- |
+| `GET`  | `/dashboard/api/get-health`          | Returns `ok` (200) or `unhealthy` (503).                |
+| `GET`  | `/dashboard/api/trigger-init`        | Returns `ok`, matching the robot controller.            |
+| `GET`  | `/dashboard/api/autonomous/get-path` | Returns the uploaded autonomous program as JSON.        |
+| `POST` | `/dashboard/api/autonomous/set-path` | Body is an autonomous program (see below).              |
+| `POST` | `/dashboard/api/set-position`        | Body `{ "x": 120.5, "y": 200, "rotation": 1.57 }` (cm). |
+| `POST` | `/dashboard/api/mock/health`         | Body `{ "healthy": false }` to simulate an outage.      |
+| `POST` | `/dashboard/api/mock/log`            | Body `{ "type": "warn", "tag": "Test", "msg": "…" }`.   |
+| `POST` | `/dashboard/api/mock/position`       | Body `{ "x": 182.88, "y": 182.88, "rotation": 1.57 }`.  |
 
 The robot position otherwise follows a looping path, and log messages are emitted
 every few seconds.
 
 An autonomous program, as stored by `AutonomousProgram.java` (positions in
-Coordination units, 0–100):
+centimetres on a 365.75 cm square field, headings in radians):
 
 ```json
 {
-	"start": { "x": 6.25, "y": 91.5, "rotation": 0 },
+	"units": "cm",
+	"start": { "x": 22.86, "y": 334.66, "rotation": 0 },
 	"startActions": [{ "type": "shoot", "piece": "pollen", "count": 1, "speed": 0 }],
 	"waypoints": [
 		{
-			"x": 30,
-			"y": 60,
-			"tolerance": 2,
+			"x": 109.73,
+			"y": 219.45,
+			"tolerance": 7.32,
 			"rotation": 1.57,
 			"intake": true,
 			"actions": [
@@ -74,7 +76,8 @@ Coordination units, 0–100):
 Action types: `shoot` (`piece`: `pollen`, `nectar`; `count` 1–8;
 launcher `speed` 0–30000, 0 for the launcher's default), `intake` (`duration` ms) and `wait` (`duration` ms, at most
 30000). The start and each waypoint may also have an optional `rotation`
-heading in radians; omit it to keep the current heading.
+heading in radians; omit it to keep the current heading. Programs without a
+`units` field are treated as legacy 0–100 Coordination units and migrated.
 
 ## WebSocket protocol
 
@@ -88,7 +91,7 @@ The mock then broadcasts FTC-style messages:
 
 ```json
 { "namespace": "dashboard", "type": "log", "payload": "{\"type\":\"info\",\"tag\":\"Core\",\"msg\":\"…\"}" }
-{ "namespace": "dashboard", "type": "position", "payload": "{\"x\":50,\"y\":50,\"rotation\":1.57}" }
+{ "namespace": "dashboard", "type": "position", "payload": "{\"x\":182.88,\"y\":182.88,\"rotation\":1.57}" }
 ```
 
 Payloads are JSON strings, matching `FtcWebSocketMessage` on the robot.

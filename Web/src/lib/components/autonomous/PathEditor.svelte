@@ -12,6 +12,7 @@
 		defaultStartRotation,
 		ACTION_ICONS,
 		DEFAULT_TOLERANCE,
+		MAX_TOLERANCE,
 		START_POSITIONS,
 		type Action,
 		type Alliance,
@@ -126,7 +127,7 @@
 
 	function setCoordinate(point: Waypoint, key: 'x' | 'y' | 'tolerance', value: number) {
 		if (!Number.isFinite(value)) return;
-		point[key] = key === 'tolerance' ? clamp(value, 0.1, 50) : clamp(value);
+		point[key] = key === 'tolerance' ? clamp(value, 0.1, MAX_TOLERANCE) : clamp(value);
 	}
 
 	function setRotation(point: { rotation?: number }, value: number) {
@@ -240,10 +241,13 @@
 		<div
 			class="grid grid-cols-[2rem_4.5rem_4.5rem_4.5rem_4.5rem_1fr_4.5rem] gap-2 px-2 pb-1 text-xs text-text-700"
 		>
-			<span></span><span class="text-right">x</span><span class="text-right">y</span><span
+			<span></span><span class="text-right" title="Centimetres">x</span><span
 				class="text-right"
-				title="Tolerance">±</span
-			><span class="text-right" title="Heading in radians">θ</span>
+				title="Centimetres">y</span
+			><span class="text-right" title="Tolerance in centimetres">±</span><span
+				class="text-right"
+				title="Heading in radians">θ</span
+			>
 		</div>
 
 		<!-- Start -->

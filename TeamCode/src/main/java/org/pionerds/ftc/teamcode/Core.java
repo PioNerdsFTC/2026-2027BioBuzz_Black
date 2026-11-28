@@ -27,9 +27,11 @@ import org.firstinspires.ftc.robotcore.internal.webserver.websockets.FtcWebSocke
 import org.firstinspires.ftc.robotcore.internal.webserver.websockets.WebSocketManager;
 import org.firstinspires.ftc.robotcore.internal.webserver.websockets.WebSocketNamespaceHandler;
 import org.json.JSONException;
+import org.json.JSONObject;
 import org.pionerds.ftc.teamcode.Autonomous.Autonomous;
 import org.pionerds.ftc.teamcode.Autonomous.AutonomousProgram;
 import org.pionerds.ftc.teamcode.Coordination.Coordination;
+import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
 
 public class Core {
@@ -136,6 +138,87 @@ public class Core {
         manager.register(ROUTE_PREFIX + "/api/get-health", session ->
             NanoHTTPD.newFixedLengthResponse("ok")
         );
+
+        manager.register(ROUTE_PREFIX + "/api/set-position", session -> {
+            if (session.getMethod() != NanoHTTPD.Method.POST) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "POST only"
+                );
+            }
+
+            // Resetting mid-autonomous would make the robot jump off its planned path.
+            if (
+                Environment.Parameters.operatingEnvironment ==
+                    Environment.Parameters.OperatingEnvironment.AUTO &&
+                Scheduler.running
+            ) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.CONFLICT,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "Stop the autonomous OpMode before resetting the position"
+                );
+            }
+
+            Map<String, String> body = new HashMap<>();
+            session.parseBody(body);
+
+            try {
+                JSONObject json = new JSONObject(body.get("postData"));
+
+                double x = json.getDouble("x");
+                double y = json.getDouble("y");
+                double rotation = json.has("rotation") &&
+                    !json.isNull("rotation")
+                    ? json.getDouble("rotation")
+                    : Coordination.rotation;
+
+                if (
+                    !Double.isFinite(x) ||
+                    !Double.isFinite(y) ||
+                    !Double.isFinite(rotation) ||
+                    x < 0 ||
+                    x > Coordination.FIELD_CM ||
+                    y < 0 ||
+                    y > Coordination.FIELD_CM
+                ) {
+                    return NanoHTTPD.newFixedLengthResponse(
+                        NanoHTTPD.Response.Status.BAD_REQUEST,
+                        NanoHTTPD.MIME_PLAINTEXT,
+                        "Position is out of range"
+                    );
+                }
+
+                Coordination.setStart(x, y, rotation);
+                Logger.log(
+                    String.format(
+                        Locale.US,
+                        "Position reset to (%.2f, %.2f) cm, heading %.3f rad",
+                        x,
+                        y,
+                        rotation
+                    )
+                );
+                Log.i(
+                    TAG,
+                    "Position reset to (" +
+                        x +
+                        ", " +
+                        y +
+                        ") cm, heading " +
+                        rotation
+                );
+
+                return NanoHTTPD.newFixedLengthResponse("ok");
+            } catch (JSONException e) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.BAD_REQUEST,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "Invalid position: " + e.getMessage()
+                );
+            }
+        });
 
         manager.register(ROUTE_PREFIX + "/api/trigger-init", session -> {
             String menuItems = "";

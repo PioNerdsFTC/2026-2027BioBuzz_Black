@@ -4,10 +4,12 @@
 
 	import Board from '$lib/components/board/Board.svelte';
 	import Robot from '$lib/components/board/Robot.svelte';
+	import ResetPosition from '$lib/components/board/ResetPosition.svelte';
 	import PathOverlay from '$lib/components/autonomous/PathOverlay.svelte';
 	import PathEditor from '$lib/components/autonomous/PathEditor.svelte';
 	import {
 		emptyProgram,
+		FIELD_CM,
 		loadLocalProgram,
 		saveLocalProgram,
 		type Alliance,
@@ -32,7 +34,7 @@
 
 	onMount(() => {
 		program = loadLocalProgram();
-		alliance = program.start.x < 50 ? 'red' : 'blue';
+		alliance = program.start.x < FIELD_CM / 2 ? 'red' : 'blue';
 		programLoaded = true;
 
 		healthInterval = setInterval(async () => {
@@ -109,8 +111,8 @@
 	}[] = $state([]);
 
 	let robot = $state({
-		x: 50,
-		y: 50,
+		x: FIELD_CM / 2,
+		y: FIELD_CM / 2,
 		rotation: (2 * Math.PI) / 3
 	});
 </script>
@@ -149,6 +151,10 @@
 			<div class="ml-2 py-4">
 				<h1 class="ml-4 text-2xl text-text-500">Robot</h1>
 			</div>
+
+			{#if mode === 'live'}
+				<ResetPosition {program} />
+			{/if}
 
 			<Board bind:robot>
 				{#if mode === 'live'}

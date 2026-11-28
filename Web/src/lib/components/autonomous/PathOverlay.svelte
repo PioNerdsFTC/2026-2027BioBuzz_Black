@@ -4,6 +4,7 @@
 		clampStart,
 		round,
 		DEFAULT_TOLERANCE,
+		FIELD_CM,
 		ROBOT_SIZE,
 		type Alliance,
 		type Program,
@@ -19,6 +20,9 @@
 	let field: HTMLDivElement;
 	let dragging: Selection = $state(null);
 
+	const S = FIELD_CM / 100;
+	const ARROW = `M ${-1.1 * S} ${-1 * S} L ${0.9 * S} 0 L ${-1.1 * S} ${1 * S}`;
+
 	const nodes = $derived([program.start, ...program.waypoints]);
 
 	/** Each leg, split into its midpoint (for the direction arrow) and its drawable path. */
@@ -30,7 +34,7 @@
 				y: (from.y + to.y) / 2,
 				angle: (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI,
 				points: `${from.x},${from.y} ${to.x},${to.y}`,
-				long: Math.hypot(to.x - from.x, to.y - from.y) > 6,
+				long: Math.hypot(to.x - from.x, to.y - from.y) > 20,
 				intake: program.waypoints[i].intake
 			};
 		})
@@ -40,8 +44,8 @@
 		const rect = field.getBoundingClientRect();
 
 		return {
-			x: round(clamp(((event.clientX - rect.left) / rect.width) * 100), 1),
-			y: round(clamp(((event.clientY - rect.top) / rect.height) * 100), 1)
+			x: round(clamp(((event.clientX - rect.left) / rect.width) * FIELD_CM), 1),
+			y: round(clamp(((event.clientY - rect.top) / rect.height) * FIELD_CM), 1)
 		};
 	}
 
@@ -73,7 +77,11 @@
 		const position = toField(event);
 
 		if (dragging === 'start') {
-			program.start = { x: clampStart(position.x), y: clampStart(position.y) };
+			program.start = {
+				...program.start,
+				x: clampStart(position.x),
+				y: clampStart(position.y)
+			};
 		} else {
 			Object.assign(program.waypoints[dragging], position);
 		}
@@ -95,7 +103,10 @@
 	onpointermove={drag}
 	onpointerup={() => (dragging = null)}
 >
-	<svg class="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100">
+	<svg
+		class="pointer-events-none absolute inset-0 h-full w-full"
+		viewBox="0 0 {FIELD_CM} {FIELD_CM}"
+	>
 		{#each program.waypoints as point, i}
 			<rect
 				x={point.x - point.tolerance}
@@ -105,7 +116,7 @@
 				class={selected === i
 					? 'fill-accent-300/15 stroke-accent-300/60'
 					: 'fill-none stroke-accent-300/25'}
-				stroke-width="0.25"
+				stroke-width={0.25 * S}
 			/>
 		{/each}
 
@@ -114,17 +125,17 @@
 				points={leg.points}
 				fill="none"
 				class={leg.intake ? 'stroke-yellow-300' : 'stroke-accent-200/80'}
-				stroke-width={leg.intake ? '0.7' : '0.45'}
+				stroke-width={leg.intake ? 0.7 * S : 0.45 * S}
 				stroke-linejoin="round"
 			/>
 
 			{#if leg.long}
 				<path
-					d="M -1.1 -1 L 0.9 0 L -1.1 1"
+					d={ARROW}
 					transform="translate({leg.x} {leg.y}) rotate({leg.angle})"
 					fill="none"
 					class={leg.intake ? 'stroke-yellow-300' : 'stroke-accent-200'}
-					stroke-width="0.45"
+					stroke-width={0.45 * S}
 					stroke-linecap="round"
 					stroke-linejoin="round"
 				/>
@@ -143,7 +154,7 @@
 					x2={ROBOT_SIZE / 2}
 					y2="0"
 					class="stroke-accent-100"
-					stroke-width="0.6"
+					stroke-width={0.6 * S}
 					stroke-linecap="round"
 				/>
 			</g>
@@ -155,10 +166,10 @@
 					<line
 						x1="0"
 						y1="0"
-						x2="3"
+						x2={3 * S}
 						y2="0"
 						class="stroke-accent-100"
-						stroke-width="0.45"
+						stroke-width={0.45 * S}
 						stroke-linecap="round"
 					/>
 				</g>
@@ -171,8 +182,8 @@
 		type="button"
 		aria-label="Start"
 		title="Start"
-		style="left: {program.start.x}%; top: {program.start
-			.y}%; width: {ROBOT_SIZE}%; height: {ROBOT_SIZE}%;"
+		style="left: {(program.start.x / FIELD_CM) * 100}%; top: {(program.start.y / FIELD_CM) *
+			100}%; width: {(ROBOT_SIZE / FIELD_CM) * 100}%; height: {(ROBOT_SIZE / FIELD_CM) * 100}%;"
 		class="absolute -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-sm border-2 active:cursor-grabbing
 			{alliance === 'red' ? 'border-red-400 bg-red-500/30' : 'border-blue-400 bg-blue-500/30'}
 			{selected === 'start' ? 'outline-2 outline-offset-2 outline-accent-200' : ''}"
@@ -188,7 +199,7 @@
 			type="button"
 			aria-label="Waypoint {i + 1}"
 			title="Waypoint {i + 1}"
-			style="left: {point.x}%; top: {point.y}%;"
+			style="left: {(point.x / FIELD_CM) * 100}%; top: {(point.y / FIELD_CM) * 100}%;"
 			class="absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border text-xs font-semibold active:cursor-grabbing
 				{selected === i
 				? 'border-accent-100 bg-accent-200 text-background-950'
