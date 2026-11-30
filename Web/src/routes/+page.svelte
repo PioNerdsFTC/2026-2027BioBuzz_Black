@@ -5,6 +5,7 @@
 	import Board from '$lib/components/board/Board.svelte';
 	import Robot from '$lib/components/board/Robot.svelte';
 	import ResetPosition from '$lib/components/board/ResetPosition.svelte';
+	import CalibrationPanel from '$lib/components/calibration/CalibrationPanel.svelte';
 	import PathOverlay from '$lib/components/autonomous/PathOverlay.svelte';
 	import PathEditor from '$lib/components/autonomous/PathEditor.svelte';
 	import {
@@ -20,7 +21,8 @@
 	let ws: WebSocket | undefined = $state();
 	let healthInterval: ReturnType<typeof setInterval>;
 
-	let mode = $state<'live' | 'autonomous'>('live');
+	let mode = $state<'live' | 'autonomous' | 'calibration'>('live');
+	let telemetryReceived = $state(false);
 
 	let program = $state(emptyProgram());
 	let selected = $state<Selection>(null);
@@ -83,6 +85,7 @@
 
 					if (json.type === 'position') {
 						robot = JSON.parse(json.payload);
+						telemetryReceived = true;
 					}
 				} catch (error) {
 					console.warn('Ignoring malformed dashboard message', e.data, error);
@@ -125,7 +128,7 @@
 			<h1 class="text-2xl">Dashboard</h1>
 
 			<div class="flex overflow-hidden rounded-sm border border-accent-500">
-				{#each [['live', 'Live'], ['autonomous', 'Autonomous']] as const as [value, label]}
+				{#each [['live', 'Live'], ['autonomous', 'Autonomous'], ['calibration', 'Calibration']] as const as [value, label]}
 					<button
 						class="px-3 py-0.5 {mode === value
 							? 'bg-accent-500/30 text-text-200'
@@ -157,7 +160,7 @@
 			{/if}
 
 			<Board bind:robot>
-				{#if mode === 'live'}
+				{#if mode === 'live' || mode === 'calibration'}
 					<Robot bind:x={robot.x} bind:y={robot.y} bind:rotation={robot.rotation} />
 				{/if}
 
@@ -172,12 +175,16 @@
 			>
 				<div class="sticky top-0 border-b border-primary-500 bg-background-950 py-2 pl-3">
 					<h1 class="ml-4 text-2xl text-text-500">
-						{mode === 'live' ? 'Logs' : 'Autonomous Path'}
+						{mode === 'live'
+							? 'Logs'
+							: mode === 'autonomous'
+								? 'Autonomous Path'
+								: 'Odometry Calibration'}
 					</h1>
 				</div>
 				{#if mode === 'autonomous'}
 					<PathEditor bind:program bind:selected bind:alliance />
-				{:else}
+				{:else if mode === 'live'}
 					<div class="p-4">
 						<table class="mr-0 whitespace-nowrap">
 							<tbody>
@@ -211,6 +218,10 @@
 						</table>
 					</div>
 				{/if}
+
+				<div class="min-h-0 flex-1 overflow-y-auto" class:hidden={mode !== 'calibration'}>
+					<CalibrationPanel {robot} {telemetryReceived} visible={mode === 'calibration'} />
+				</div>
 			</div>
 		</div>
 	</div>
