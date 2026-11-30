@@ -7,6 +7,7 @@
 		ACTION_ICONS,
 		ACTION_LABELS,
 		MAX_DURATION_MS,
+		MAX_POWER,
 		MAX_SHOTS,
 		type Action,
 		type ActionType,
@@ -59,20 +60,20 @@
 				{ACTION_LABELS[action.type]}
 			</span>
 
-			{#if action.type === 'shoot'}
+			{#if action.type === 'shoot' || action.type === 'aimbot'}
 				<span class="flex h-7 items-center rounded-sm bg-background-900">
 					<button
 						class="h-full px-2 text-text-500 hover:text-text-100 disabled:opacity-30"
 						aria-label="Fewer"
 						disabled={action.count <= 1}
-						onclick={() => action.type === 'shoot' && action.count--}>−</button
+						onclick={() => action.count--}>−</button
 					>
 					<span class="w-4 text-center text-text-100" aria-label="Count">{action.count}</span>
 					<button
 						class="h-full px-2 text-text-500 hover:text-text-100 disabled:opacity-30"
 						aria-label="More"
 						disabled={action.count >= MAX_SHOTS}
-						onclick={() => action.type === 'shoot' && action.count++}>+</button
+						onclick={() => action.count++}>+</button
 					>
 				</span>
 
@@ -85,7 +86,7 @@
 								{action.piece === piece.value
 								? 'bg-accent-500/25 text-text-100'
 								: 'text-text-600 hover:text-text-300'}"
-							onclick={() => action.type === 'shoot' && (action.piece = piece.value)}
+							onclick={() => (action.piece = piece.value)}
 						>
 							<span class="h-2 w-2 rounded-full {piece.dot}"></span>
 							{piece.label}
@@ -93,23 +94,46 @@
 					{/each}
 				</span>
 
-				<label class="flex items-center gap-1 text-text-600" title="Launcher speed (0 = launcher default)">
-					at
-					<input
-						type="number"
-						min="0"
-						max="30000"
-						step="100"
-						class="{field} w-20"
-						value={action.speed}
-						onchange={(event) => {
-							const value = event.currentTarget.valueAsNumber;
-							if (action.type === 'shoot' && Number.isFinite(value)) {
-								action.speed = clamp(value, 0, 30000);
-							}
-						}}
-					/>
-				</label>
+				{#if action.type === 'shoot'}
+					<label
+						class="flex items-center gap-1 text-text-600"
+						title="Launcher speed (0 = launcher default)"
+					>
+						at
+						<input
+							type="number"
+							min="0"
+							max="30000"
+							step="100"
+							class="{field} w-20"
+							value={action.speed}
+							onchange={(event) => {
+								const value = event.currentTarget.valueAsNumber;
+								if (action.type === 'shoot' && Number.isFinite(value)) {
+									action.speed = clamp(value, 0, 30000);
+								}
+							}}
+						/>
+					</label>
+				{:else}
+					<label class="flex items-center gap-1 text-text-600" title="Launcher power">
+						at
+						<input
+							type="number"
+							min="0"
+							max="100"
+							step="5"
+							class="{field} w-16"
+							value={Math.round(action.power * 100)}
+							onchange={(event) => {
+								const value = event.currentTarget.valueAsNumber;
+								if (action.type === 'aimbot' && Number.isFinite(value)) {
+									action.power = clamp(value / 100, 0, MAX_POWER);
+								}
+							}}
+						/>%
+					</label>
+				{/if}
 			{:else if action.type === 'intake'}
 				<span class="text-text-600">for</span>
 				{@render seconds(action)}

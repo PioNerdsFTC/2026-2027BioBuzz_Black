@@ -89,18 +89,36 @@ public class Launcher {
 
     private double overrideLaunchSpeed = 0.00;
 
+    /** When non-null, the launcher runs open-loop at this power instead of the aimbot velocity. */
+    private Double powerOverride = null;
+
     public void enableLauncher() {
         isEnabled = true;
+        powerOverride = null;
     }
 
     public void enableLauncher(double speed) {
         isEnabled = true;
         overrideLaunchSpeed = speed;
+        powerOverride = null;
+    }
+
+    /**
+     * Run the launcher open-loop at a fixed motor power, bypassing the aimbot's velocity control.
+     * Used by autonomous aimbot shots, which set power rather than a hood angle.
+     *
+     * @param power motor power, 0-1
+     */
+    public void enableLauncherPower(double power) {
+        isEnabled = true;
+        overrideLaunchSpeed = 0.00;
+        powerOverride = Math.max(0.0, Math.min(1.0, power));
     }
 
     public void disableLauncher() {
         isEnabled = false;
         overrideLaunchSpeed = 0.00;
+        powerOverride = null;
     }
 
     public boolean isEnabled() {
@@ -109,6 +127,12 @@ public class Launcher {
 
     public boolean updateLaunchVelocity() {
         if (isEnabled && launchMotor != null) {
+            if (powerOverride != null) {
+                // Open-loop power control (autonomous aimbot shots)
+                launchMotor.setPower(powerOverride);
+                return true;
+            }
+
             if (Environment.Capabilities.vision && Environment.Capabilities.aimbotEnabled) {
                 if(overrideLaunchSpeed == 0.00){
                     // Does not use override launch speed

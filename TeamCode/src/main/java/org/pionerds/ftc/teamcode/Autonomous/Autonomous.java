@@ -35,6 +35,7 @@ public class Autonomous {
 
         enum Kind {
             LAUNCH_ON,
+            LAUNCH_POWER,
             LAUNCH_OFF,
             INTAKE_ON,
             INTAKE_OFF,
@@ -42,9 +43,12 @@ public class Autonomous {
         }
 
         final Kind kind;
-        /** LAUNCH_ON / LAUNCH_OFF: "pollen" or "nectar". */
+        /** LAUNCH_ON / LAUNCH_POWER / LAUNCH_OFF: "pollen" or "nectar". */
         final String piece;
-        /** LAUNCH_ON: launcher speed, 0 for the launcher's default. DELAY: milliseconds. */
+        /**
+         * LAUNCH_ON: launcher speed, 0 for the launcher's default. LAUNCH_POWER: launcher motor
+         * power, 0-1. DELAY: milliseconds.
+         */
         final double value;
 
         Op(Kind kind, String piece, double value) {
@@ -64,6 +68,9 @@ public class Autonomous {
 
     private static double opsResumeAt = 0;
     private static boolean intakeRunning = false;
+
+    /** Heading held while translating: the start heading, or the last waypoint heading reached. */
+    private static double holdHeading = 0;
 
     /**
      * Program uploaded from the dashboard. Loaded into the queues when an autonomous run starts.
@@ -107,12 +114,14 @@ public class Autonomous {
                 // Capture the pose here, not in init: the robot is in its final starting
                 // position now, and the sensors have ticked since they were reset.
                 Coordination.setStart(start[0], start[1], startRotation);
+                holdHeading = startRotation;
 
                 Logger.log(
                     "Autonomous: start heading " + startRotation + " rad"
                 );
             }
 
+            if (start == null) holdHeading = Coordination.rotation;
             Drivetrain.overrideDriver(AutonomousActions.puppetDriver);
             RobotCentricDrivetrain.overrideDriver(AutonomousActions.puppetDriver);
 
@@ -178,7 +187,7 @@ public class Autonomous {
 
         if (!isPositionReached(step)) {
             setIntake(step.intake);
-            puppet.setRotation(0.00);
+            AutonomousActions.holdRotation(holdHeading);
             drivePositionToward(step);
             return;
         }
@@ -190,6 +199,8 @@ public class Autonomous {
             driveRotationToward(step.rotation);
             return;
         }
+
+        if (step.rotation != null) holdHeading = step.rotation;
 
         stop();
         setIntake(false);
@@ -255,7 +266,13 @@ public class Autonomous {
 
             switch (action.type) {
                 case SHOOT:
-                    ops.add(new Op(Op.Kind.LAUNCH_ON, action.piece, action.value));
+                case AIMBOT:
+                    if (action.type == Action.Type.AIMBOT) {
+                        // Aimbot has no angle control: run the launcher open-loop at a power
+                        ops.add(new Op(Op.Kind.LAUNCH_POWER, action.piece, action.value));
+                    } else {
+                        ops.add(new Op(Op.Kind.LAUNCH_ON, action.piece, action.value));
+                    }
 
                     if (!action.piece.equals(spinning)) ops.add(
                         new Op(Op.Kind.DELAY, null, LAUNCHER_SPIN_UP_MS)
@@ -267,7 +284,8 @@ public class Autonomous {
 
                     boolean nextIsSameShot =
                         i + 1 < actions.size() &&
-                        actions.get(i + 1).type == Action.Type.SHOOT &&
+                        (actions.get(i + 1).type == Action.Type.SHOOT ||
+                            actions.get(i + 1).type == Action.Type.AIMBOT) &&
                         actions.get(i + 1).piece.equals(action.piece);
 
                     if (!nextIsSameShot) {
@@ -303,6 +321,13 @@ public class Autonomous {
                     );
                     setLauncher(op.piece, true, op.value);
                     break;
+                case LAUNCH_POWER:
+                    Logger.log(
+                        "Autonomous: aimbot launching " + op.piece +
+                            " at " + Math.round(op.value * 100) + "% power"
+                    );
+                    setLauncherPower(op.piece, op.value);
+                    break;
                 case LAUNCH_OFF:
                     setLauncher(op.piece, false, 0);
                     break;
@@ -334,6 +359,16 @@ public class Autonomous {
             else if (speed > 0) AutonomousActions.launchNectar(speed);
             else AutonomousActions.launchNectar();
         }
+    }
+
+    /** Run a launcher open-loop at a fixed power (autonomous aimbot shots). */
+    private static void setLauncherPower(String piece, double power) {
+        boolean pollen = piece.equals("pollen");
+
+        if ((pollen ? AutonomousActions.launcherPollen : AutonomousActions.launcherNectar) == null) return;
+
+        if (pollen) AutonomousActions.launchPollenPower(power);
+        else AutonomousActions.launchNectarPower(power);
     }
 
     private static void setIntake(boolean on) {

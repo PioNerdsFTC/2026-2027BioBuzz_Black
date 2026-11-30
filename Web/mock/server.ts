@@ -468,6 +468,10 @@ function programError(body: unknown): string | null {
 					['pollen', 'nectar'].includes(action.piece as string) &&
 					inRange(action.count, 1, 8) &&
 					inRange(action.speed, 0, 30000)) ||
+				(action?.type === 'aimbot' &&
+					['pollen', 'nectar'].includes(action.piece as string) &&
+					inRange(action.count, 1, 8) &&
+					inRange(action.power, 0, 1)) ||
 				(action?.type === 'intake' && inRange(action.duration, 0, 30000)) ||
 				(action?.type === 'wait' && inRange(action.duration, 0, 30000));
 

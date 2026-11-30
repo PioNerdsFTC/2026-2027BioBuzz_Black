@@ -30,19 +30,23 @@ public class AutonomousProgram {
     public static class Action {
         public enum Type {
             SHOOT,
+            AIMBOT,
             INTAKE,
             WAIT
         }
 
         public final Type type;
 
-        /** SHOOT: "pollen" or "nectar". */
+        /** SHOOT and AIMBOT: "pollen" or "nectar". */
         public final String piece;
 
-        /** SHOOT: how many pieces to launch. */
+        /** SHOOT and AIMBOT: how many pieces to launch. */
         public final int count;
 
-        /** SHOOT: launcher wheel speed, 0 for the launcher's default. INTAKE and WAIT: duration in ms. */
+        /**
+         * SHOOT: launcher wheel speed, 0 for the launcher's default. AIMBOT: launcher motor power,
+         * 0-1 (no angle control; the robot aims). INTAKE and WAIT: duration in ms.
+         */
         public final double value;
 
         Action(Type type, String piece, int count, double value) {
@@ -208,6 +212,21 @@ public class AutonomousProgram {
                     actions.add(new Action(Action.Type.SHOOT, piece, count, speed));
                     break;
                 }
+                case "aimbot": {
+                    String piece = action.getString("piece");
+                    if (!piece.equals("pollen") && !piece.equals("nectar")) {
+                        throw new JSONException(where + " has an unknown game piece '" + piece + "'");
+                    }
+
+                    int count = action.getInt("count");
+                    if (count < 1 || count > MAX_SHOTS) throw new JSONException(where + " shot count is out of range");
+
+                    double power = action.getDouble("power");
+                    if (!(power >= 0 && power <= 1)) throw new JSONException(where + " launcher power is out of range");
+
+                    actions.add(new Action(Action.Type.AIMBOT, piece, count, power));
+                    break;
+                }
                 case "intake":
                     actions.add(new Action(Action.Type.INTAKE, null, 0, duration(action, where)));
                     break;
@@ -237,6 +256,9 @@ public class AutonomousProgram {
             switch (action.type) {
                 case SHOOT:
                     json.put("type", "shoot").put("piece", action.piece).put("count", action.count).put("speed", action.value);
+                    break;
+                case AIMBOT:
+                    json.put("type", "aimbot").put("piece", action.piece).put("count", action.count).put("power", action.value);
                     break;
                 case INTAKE:
                     json.put("type", "intake").put("duration", action.value);

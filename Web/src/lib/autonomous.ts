@@ -6,6 +6,7 @@ import type { IconName } from '$lib/components/Icon.svelte';
  */
 export type Action =
 	| { type: 'shoot'; piece: Piece; count: number; speed: number }
+	| { type: 'aimbot'; piece: Piece; count: number; power: number }
 	| { type: 'intake'; duration: number }
 	| { type: 'wait'; duration: number };
 
@@ -48,6 +49,9 @@ export const ROBOT_SIZE = 18 * INCH;
 export const MAX_DURATION_MS = 30000;
 export const MAX_SHOTS = 8;
 
+/** Launcher motor power for an aimbot shot, 0-1. */
+export const MAX_POWER = 1;
+
 /**
  * Starting positions touching the alliance wall, outside the LOADING ZONE.
  * These replace Coordination's defaults once uploaded.
@@ -71,12 +75,14 @@ export function defaultStartRotation(alliance: Alliance): number {
 
 export const ACTION_LABELS: Record<ActionType, string> = {
 	shoot: 'Shoot',
+	aimbot: 'Aimbot',
 	intake: 'Intake',
 	wait: 'Wait'
 };
 
 export const ACTION_ICONS: Record<ActionType, IconName> = {
 	shoot: 'launcher',
+	aimbot: 'aimbot',
 	intake: 'intake',
 	wait: 'wait'
 };
@@ -111,6 +117,11 @@ export function defaultAction(type: ActionType, previous?: Action): Action {
 			return previous?.type === 'shoot'
 				? { ...previous }
 				: { type, piece: 'pollen', count: 1, speed: 0 };
+		case 'aimbot':
+			// Aimbot has no angle control: the robot aims, the user only sets launcher power
+			return previous?.type === 'aimbot'
+				? { ...previous }
+				: { type, piece: 'pollen', count: 1, power: 0.8 };
 		case 'intake':
 			return { type, duration: 1000 };
 		case 'wait':
@@ -130,6 +141,8 @@ export function describeAction(action: Action): string {
 	switch (action.type) {
 		case 'shoot':
 			return `Shoot ${action.count} ${action.piece} @ ${action.speed > 0 ? action.speed : 'default speed'}`;
+		case 'aimbot':
+			return `Aimbot ${action.count} ${action.piece} @ ${Math.round(action.power * 100)}%`;
 		case 'intake':
 			return `Intake ${action.duration / 1000}s`;
 		case 'wait':
@@ -151,6 +164,12 @@ function isAction(value: unknown): value is Action {
 				(action.piece === 'pollen' || action.piece === 'nectar') &&
 				isNumber(action.count) &&
 				isNumber(action.speed)
+			);
+		case 'aimbot':
+			return (
+				(action.piece === 'pollen' || action.piece === 'nectar') &&
+				isNumber(action.count) &&
+				isNumber(action.power)
 			);
 		case 'intake':
 		case 'wait':

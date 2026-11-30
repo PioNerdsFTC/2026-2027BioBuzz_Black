@@ -28,6 +28,17 @@ public class AutonomousActions {
     public static PuppetDriver puppetDriver;
     public static Odometer odometer;
 
+    /** Drive power when far from the target. */
+    public static double DRIVE_MAX_POWER = 1.0;
+    /** Lowest drive power, just enough to keep the robot creeping into the tolerance. */
+    public static double DRIVE_MIN_POWER = 0.15;
+    /** Distance from the target at which the robot starts slowing down, in centimetres. */
+    public static double DRIVE_SLOWDOWN_CM = 45;
+    /** Turn power per radian of heading error. Flip the sign if heading hold turns the wrong way. */
+    public static double HEADING_KP = 1.0;
+    /** Largest turn power heading hold may use while translating. */
+    public static double HEADING_MAX_POWER = 0.3;
+
 
     static{
         Scheduler.addTask("init", object -> {
@@ -61,6 +72,13 @@ public class AutonomousActions {
         Storage.enableNectarServo();
     }
 
+    /** Run the nectar launcher open-loop at a fixed power (autonomous aimbot). */
+    public static void launchNectarPower(double power){
+        if(!Environment.Capabilities.launchers) return;
+        launcherNectar.enableLauncherPower(power);
+        Storage.enableNectarServo();
+    }
+
     public static void stopLaunchingNectar(){
         if(!Environment.Capabilities.launchers) return;
         // Disable the nectar launcher
@@ -85,6 +103,13 @@ public class AutonomousActions {
         launcherPollen.enableLauncher(speed);
 
         // Enable the feeding servo for the nectar launcher
+        Storage.enablePollenServo();
+    }
+
+    /** Run the pollen launcher open-loop at a fixed power (autonomous aimbot). */
+    public static void launchPollenPower(double power) {
+        if(!Environment.Capabilities.launchers) return;
+        launcherPollen.enableLauncherPower(power);
         Storage.enablePollenServo();
     }
 
@@ -127,8 +152,19 @@ public class AutonomousActions {
         double Δy = y - Coordination.yCm();
 
         double[] robot = Coordination.fieldToRobot(Δx, Δy);
-        double forward = robot[0];
-        double right = robot[1];
+
+        // The error is in centimetres, so using it directly as stick input saturates the motors
+        // until the last centimetre and the robot coasts far past each waypoint. Scale it to a
+        // power that ramps down linearly inside DRIVE_SLOWDOWN_CM instead.
+        double distance = Math.hypot(Δx, Δy);
+        double power = Math.max(
+            DRIVE_MIN_POWER,
+            Math.min(DRIVE_MAX_POWER, distance / DRIVE_SLOWDOWN_CM * DRIVE_MAX_POWER)
+        );
+        double scale = distance > 0 ? power / distance : 0;
+
+        double forward = robot[0] * scale;
+        double right = robot[1] * scale;
 
         if (Environment.Capabilities.useFieldCentricDriving) {
             double left = -right;
@@ -143,6 +179,18 @@ public class AutonomousActions {
         }
 
         return (Math.abs(Δx) <= t && Math.abs(Δy) <= t);
+    }
+
+    /**
+     * Turn toward {@code θ} while translating, so strafing doesn't slowly rotate the robot. Uses
+     * the same sign as {@link #driveToRotation}: positive turn power reduces a positive error.
+     */
+    public static void holdRotation(double θ) {
+        double turn = HEADING_KP * Coordination.headingError(θ);
+
+        puppetDriver.setRotation(
+            Math.max(-HEADING_MAX_POWER, Math.min(HEADING_MAX_POWER, turn))
+        );
     }
 
     public static boolean driveToRotation(double θ, double t) {

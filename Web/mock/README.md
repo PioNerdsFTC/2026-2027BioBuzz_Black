@@ -72,9 +72,11 @@ Coordination units, 0–100):
 ```
 
 Action types: `shoot` (`piece`: `pollen`, `nectar`; `count` 1–8;
-launcher `speed` 0–30000, 0 for the launcher's default), `intake` (`duration` ms) and `wait` (`duration` ms, at most
-30000). The start and each waypoint may also have an optional `rotation`
-heading in radians; omit it to keep the current heading.
+launcher `speed` 0–30000, 0 for the launcher's default), `aimbot` (`piece`:
+`pollen`, `nectar`; `count` 1–8; launcher `power` 0–1, no angle), `intake`
+(`duration` ms) and `wait` (`duration` ms, at most 30000). The start and each
+waypoint may also have an optional `rotation` heading in radians; omit it to
+keep the current heading.
 
 ## WebSocket protocol
 
