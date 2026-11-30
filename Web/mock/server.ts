@@ -21,6 +21,12 @@ const ROUTE_PREFIX = '/dashboard';
 const NAMESPACE = 'dashboard';
 const POSITION_INTERVAL_MS = 100;
 
+/** Field dimensions in centimetres, matching Coordination and the dashboard. */
+const FIELD_CM = 365.75;
+const CENTER = FIELD_CM / 2;
+/** Size of one legacy 0-100 Coordination unit, used to validate old programs. */
+const LEGACY_UNIT = FIELD_CM / 100;
+
 type LogType = 'debug' | 'info' | 'warn' | 'error';
 
 type LogMessage = {
@@ -40,7 +46,7 @@ const subscriptions = new WeakMap<ServerWebSocket<unknown>, Set<string>>();
 
 let healthy = process.env.MOCK_UNHEALTHY !== '1';
 // Mirrors AutonomousProgram.java: stored as-is once validated
-let autonomousProgram: unknown = { start: null, startActions: [], waypoints: [] };
+let autonomousProgram: unknown = { units: 'cm', start: null, startActions: [], waypoints: [] };
 let positionOverride: (Position & { until: number }) | null = null;
 
 const startedAt = Date.now();
@@ -119,11 +125,11 @@ const LOG_MESSAGES: LogMessage[] = [
 function simulatedPosition(now = Date.now()): Position {
 	const t = (now - startedAt) / 1000;
 
-	const x = 50 + 28 * Math.cos(t * 0.55);
-	const y = 50 + 28 * Math.sin(t * 0.9);
+	const x = CENTER + 0.28 * FIELD_CM * Math.cos(t * 0.55);
+	const y = CENTER + 0.28 * FIELD_CM * Math.sin(t * 0.9);
 
-	const dx = -28 * 0.55 * Math.sin(t * 0.55);
-	const dy = 28 * 0.9 * Math.cos(t * 0.9);
+	const dx = -0.28 * FIELD_CM * 0.55 * Math.sin(t * 0.55);
+	const dy = 0.28 * FIELD_CM * 0.9 * Math.cos(t * 0.9);
 
 	return {
 		x: round(x, 2),
@@ -302,6 +308,30 @@ const httpServer = Bun.serve({
 			return textResponse('ok');
 		}
 
+		if (pathname === `${ROUTE_PREFIX}/api/set-position`) {
+			if (request.method !== 'POST') return textResponse('POST only', 405);
+
+			const body = await readJson(request);
+			const fallback = currentPosition();
+			const x = body.x;
+			const y = body.y;
+			const rotation = numberOr(body.rotation, fallback.rotation);
+
+			if (!inRange(x, 0, FIELD_CM) || !inRange(y, 0, FIELD_CM) || !isFiniteNumber(rotation)) {
+				return textResponse('Position is out of range', 400);
+			}
+
+			positionOverride = { x, y, rotation, until: Date.now() + 2000 };
+			broadcastPosition({ x, y, rotation });
+			sendLog({
+				type: 'info',
+				tag: 'Coordination',
+				msg: `Position reset to (${x.toFixed(2)}, ${y.toFixed(2)}) cm`
+			});
+
+			return textResponse('ok');
+		}
+
 		// Mock controls, handy for exercising the dashboard UI manually.
 		if (pathname === `${ROUTE_PREFIX}/api/mock/health` && request.method === 'POST') {
 			const body = await readJson(request);
@@ -444,17 +474,19 @@ function namespaceOf(message: Record<string, unknown>): string | undefined {
 
 /** Same rules as `AutonomousProgram.fromJson`, returning the first problem found. */
 function programError(body: unknown): string | null {
-	const isNumber = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
-	const inRange = (n: unknown, min: number, max: number) => isNumber(n) && n >= min && n <= max;
-
 	if (!body || typeof body !== 'object') return 'expected an object';
 	const program = body as Record<string, unknown>;
 
+	// Programs saved before the switch to centimetres have no units; validate them as legacy.
+	const scale = program.units === 'cm' ? 1 : LEGACY_UNIT;
+	const max = FIELD_CM / scale;
+	const maxTolerance = FIELD_CM / 2 / scale;
+
 	const start = program.start as Record<string, unknown> | null | undefined;
-	if (start != null && !(inRange(start.x, 0, 100) && inRange(start.y, 0, 100))) {
+	if (start != null && !(inRange(start.x, 0, max) && inRange(start.y, 0, max))) {
 		return 'start is out of range';
 	}
-	if (start != null && start.rotation != null && !isNumber(start.rotation)) {
+	if (start != null && start.rotation != null && !isFiniteNumber(start.rotation)) {
 		return 'start rotation is not a number';
 	}
 
@@ -489,12 +521,16 @@ function programError(body: unknown): string | null {
 	for (const [i, point] of (program.waypoints as Record<string, unknown>[]).entries()) {
 		const where = `waypoint ${i + 1}`;
 
-		if (!(inRange(point?.x, 0, 100) && inRange(point?.y, 0, 100)))
+		if (!(inRange(point?.x, 0, max) && inRange(point?.y, 0, max)))
 			return `${where} is out of range`;
-		if (!(isNumber(point.tolerance) && point.tolerance > 0 && point.tolerance <= 50)) {
+		if (!(
+			isFiniteNumber(point.tolerance) &&
+			point.tolerance > 0 &&
+			point.tolerance <= maxTolerance
+		)) {
 			return `${where} tolerance is out of range`;
 		}
-		if (point.rotation != null && !isNumber(point.rotation)) {
+		if (point.rotation != null && !isFiniteNumber(point.rotation)) {
 			return `${where} rotation is not a number`;
 		}
 
@@ -503,6 +539,14 @@ function programError(body: unknown): string | null {
 	}
 
 	return null;
+}
+
+function isFiniteNumber(value: unknown): value is number {
+	return typeof value === 'number' && Number.isFinite(value);
+}
+
+function inRange(value: unknown, min: number, max: number): value is number {
+	return isFiniteNumber(value) && value >= min && value <= max;
 }
 
 function isLogType(value: unknown): value is LogType {

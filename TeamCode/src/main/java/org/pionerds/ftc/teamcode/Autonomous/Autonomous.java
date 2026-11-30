@@ -1,10 +1,17 @@
 package org.pionerds.ftc.teamcode.Autonomous;
 
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.ReadWriteFile;
+
+import java.io.File;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+
+import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
+import org.json.JSONException;
 import org.pionerds.ftc.teamcode.Autonomous.AutonomousProgram.Action;
 import org.pionerds.ftc.teamcode.Autonomous.AutonomousProgram.Step;
 import org.pionerds.ftc.teamcode.Coordination.Coordination;
@@ -18,7 +25,7 @@ import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
 
 /**
  * Runs the dashboard's {@link AutonomousProgram}: drives to each waypoint, then runs its actions.
- * Hardware is driven through {@link AutonomousActions}; this class only sequences and times it.
+ * Actions are in {@link AutonomousActions}. This class is the orchestrator of AutonomousActions & AutonomousPrograms
  */
 public class Autonomous {
 
@@ -29,6 +36,15 @@ public class Autonomous {
     private static final double LAUNCHER_SPIN_UP_MS = 1000;
     /** How long the feed servo runs per piece launched. */
     private static final double FEED_MS = 400;
+
+    /** How often to log movement progress while driving to a waypoint. */
+    private static final double MOVEMENT_LOG_INTERVAL_MS = 250;
+
+    private static final ElapsedTime movementLogTimer = new ElapsedTime();
+
+    private static double lastLogTargetXCm = Double.NaN;
+    private static double lastLogTargetYCm = Double.NaN;
+    private static double lastLogDistanceCm = Double.NaN;
 
     /** Hardware commands that actions are broken down into. */
     private static final class Op {
@@ -69,19 +85,35 @@ public class Autonomous {
     private static double opsResumeAt = 0;
     private static boolean intakeRunning = false;
 
-    /** Heading held while translating: the start heading, or the last waypoint heading reached. */
-    private static double holdHeading = 0;
-
     /**
      * Program uploaded from the dashboard. Loaded into the queues when an autonomous run starts.
      * Replaced wholesale (never mutated) since it is written from the web server thread.
      */
     private static volatile AutonomousProgram program = AutonomousProgram.EMPTY;
 
+
+    private static final File file = AppUtil.getInstance().getSettingsFile("auto-program");
+
+    /**
+     * Master flag for whether Auto will run or not. If true, or set to true in operation, Auto will stop executing anything.
+     */
+    private static boolean disabled = false;
+
     static {
         Scheduler.addTask(obj -> {
-            if (!isAuto()) return;
-            if (!Scheduler.running) return;
+            if (
+                disabled ||
+                Environment.Parameters.emergencyAuto ||
+                !isAuto() ||
+                !Scheduler.running
+            ) {
+                return;
+            }
+
+            if (!Environment.Capabilities.otos) {
+                Logger.error("!!! OTOS suddenly not available. Stopping Auto !!!");
+                disabled = true;
+            }
 
             if (!opQueue.isEmpty() || opTimer.milliseconds() < opsResumeAt) {
                 stop();
@@ -97,8 +129,33 @@ public class Autonomous {
             moveToPositionTick(stepQueue.get(0));
         });
 
+        // Occurs when otos lost, then reaquired.
+        Scheduler.addTask("hardware:enable:otos", obj -> {
+            disabled = !selfTest();
+        });
+
+
         Scheduler.addTask("pre-run", obj -> {
-            if (!isAuto()) return;
+            if (Environment.Parameters.emergencyAuto || !isAuto()) {
+                disabled = true;
+                return;
+            }
+
+            if (!Environment.Capabilities.otos) {
+                Logger.error("Autonomous will not run due to the Odometer not being available");
+                disabled = true;
+                return;
+            }
+
+            if (program.equals(AutonomousProgram.EMPTY)) {
+                String res = ReadWriteFile.readFile(file);
+
+                try {
+                    program = AutonomousProgram.fromJson(res);
+                } catch (JSONException e) {
+                    Logger.warn("Autonomous: invalid autonomous program saved to disk ???");
+                }
+            }
 
             AutonomousProgram current = program;
 
@@ -108,20 +165,19 @@ public class Autonomous {
                 Double startRotation = current.startRotation;
 
                 if (startRotation == null) {
-                    startRotation = Math.atan2(50 - start[1], 50 - start[0]);
+                    startRotation = Math.atan2(
+                        Coordination.CENTER_CM - start[1],
+                        Coordination.CENTER_CM - start[0]
+                    );
                 }
 
-                // Capture the pose here, not in init: the robot is in its final starting
-                // position now, and the sensors have ticked since they were reset.
                 Coordination.setStart(start[0], start[1], startRotation);
-                holdHeading = startRotation;
 
                 Logger.log(
                     "Autonomous: start heading " + startRotation + " rad"
                 );
             }
 
-            if (start == null) holdHeading = Coordination.rotation;
             Drivetrain.overrideDriver(AutonomousActions.puppetDriver);
             RobotCentricDrivetrain.overrideDriver(AutonomousActions.puppetDriver);
 
@@ -133,19 +189,23 @@ public class Autonomous {
             Logger.log(
                 "Autonomous: loaded " + current.steps.size() + " waypoints"
             );
-
-            if (!Environment.Capabilities.otos && !current.steps.isEmpty()) {
-                Logger.warn(
-                    "Autonomous: no odometry, waypoints will never be reached"
-                );
-            }
         });
 
         Scheduler.addTask("exit", obj -> {
+            disabled = false;
+
             if (!isAuto()) return;
 
             clearQueues();
         });
+    }
+
+    private static boolean selfTest() {
+        if (
+                Environment.Capabilities.otos &&
+                Environment.Capabilities.drivetrain
+        )  return true;
+        return false;
     }
 
     private static boolean isAuto() {
@@ -156,7 +216,7 @@ public class Autonomous {
     }
 
     /**
-     * Queue a movement to {x, y, tolerance} in Coordination units, optionally
+     * Queue a movement to {x, y, tolerance} in centimetres, optionally
      * {x, y, tolerance, rotation} where rotation is a target heading in radians.
      */
     public static void requestMovement(double[] xyT) {
@@ -175,10 +235,43 @@ public class Autonomous {
 
     public static void setProgram(AutonomousProgram program) {
         Autonomous.program = program;
+
+        ReadWriteFile.writeFile(file, program.toJson());
+
+        double[] start = program.start;
+        if (start == null) return;
+
+        Double rotation = program.startRotation;
+        if (rotation == null) {
+            rotation = Math.atan2(
+                Coordination.CENTER_CM - start[1],
+                Coordination.CENTER_CM - start[0]
+            );
+        }
+
+        Coordination.setStart(start[0], start[1], rotation);
     }
 
     public static AutonomousProgram getProgram() {
         return program;
+    }
+
+    private enum Phase { NONE, TRANSLATE, ROTATE }
+
+    /** Step and phase the PID controllers are currently tracking; a change resets them. */
+    private static Step activeStep = null;
+    private static Phase activePhase = Phase.NONE;
+    /** Heading held while translating: whatever the robot faced when the step began. */
+    private static double holdHeading = 0;
+
+    private static void enterPhase(Step step, Phase phase) {
+        if (step == activeStep && phase == activePhase) return;
+
+        if (step != activeStep) holdHeading = Coordination.rotation;
+
+        activeStep = step;
+        activePhase = phase;
+        AutonomousActions.resetMotion();
     }
 
     /** Drive toward the step's position, then its heading, then queue its actions. */
@@ -186,13 +279,14 @@ public class Autonomous {
         PuppetDriver puppet = AutonomousActions.puppetDriver;
 
         if (!isPositionReached(step)) {
+            enterPhase(step, Phase.TRANSLATE);
             setIntake(step.intake);
-            AutonomousActions.holdRotation(holdHeading);
             drivePositionToward(step);
             return;
         }
 
         if (!isRotationReached(step)) {
+            enterPhase(step, Phase.ROTATE);
             setIntake(false);
             puppet.setX(0.00);
             puppet.setY(0.00);
@@ -200,9 +294,8 @@ public class Autonomous {
             return;
         }
 
-        if (step.rotation != null) holdHeading = step.rotation;
-
         stop();
+        enterPhase(null, Phase.NONE);
         setIntake(false);
         stepQueue.remove(0);
         opQueue.addAll(expand(step.actions));
@@ -214,16 +307,16 @@ public class Autonomous {
     }
 
     /**
-     * Waypoints arrive from the dashboard in Coordination units (0-100), but the drive loop works
-     * in centimetres, matching the odometer. Convert both the target and its tolerance here, then
-     * let {@link AutonomousActions#driveToPosition} convert the field error into the drivetrain's
-     * frame via {@link Coordination#fieldToRobot}.
+     * Waypoints arrive from the dashboard in centimetres, matching the odometer. Feed the target
+     * and its tolerance straight to {@link AutonomousActions#driveToPosition}, which converts the
+     * field error into the drivetrain's frame via {@link Coordination#fieldToRobot}.
      */
     private static void drivePositionToward(Step step) {
         AutonomousActions.driveToPosition(
-            Coordination.unitsToCm(step.x),
-            Coordination.unitsToCm(step.y),
-            Coordination.unitsToCm(step.tolerance)
+            step.x,
+            step.y,
+            step.tolerance,
+            holdHeading
         );
     }
 
@@ -235,13 +328,11 @@ public class Autonomous {
     }
 
     private static boolean isPositionReached(Step step) {
-        double tolerance = Coordination.unitsToCm(step.tolerance);
+        double tolerance = step.tolerance;
 
         return (
-            Math.abs(Coordination.unitsToCm(step.x) - Coordination.xCm()) <=
-                tolerance &&
-            Math.abs(Coordination.unitsToCm(step.y) - Coordination.yCm()) <=
-                tolerance
+            Math.abs(step.x - Coordination.xCm()) <= tolerance &&
+            Math.abs(step.y - Coordination.yCm()) <= tolerance
         );
     }
 
@@ -385,6 +476,12 @@ public class Autonomous {
         stepQueue.clear();
         opsResumeAt = 0;
 
+        resetMovementLog();
+
+        activeStep = null;
+        activePhase = Phase.NONE;
+        if (AutonomousActions.puppetDriver != null) AutonomousActions.resetMotion();
+
         setLauncher("pollen", false, 0);
         setLauncher("nectar", false, 0);
 
@@ -392,6 +489,13 @@ public class Autonomous {
         setIntake(false);
 
         stop();
+    }
+
+    private static void resetMovementLog() {
+        lastLogTargetXCm = Double.NaN;
+        lastLogTargetYCm = Double.NaN;
+        lastLogDistanceCm = Double.NaN;
+        movementLogTimer.reset();
     }
 
     private static void stop() {

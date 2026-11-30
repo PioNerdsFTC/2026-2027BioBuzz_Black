@@ -4,12 +4,13 @@ public class Environment {
 
     public static class Capabilities {
 
-        public static boolean vision = true;
+        public static boolean vision = false;
         public static boolean drivetrain = true;
         public static boolean useFieldCentricDriving = true;
-        public static boolean otos = true;
+        public static boolean otos = false;
         public static boolean launchers = true;
         public static boolean aimbotEnabled = true;
+        public static boolean isOppositeDriveTele = true;
     }
 
     public static class Parameters {
@@ -34,5 +35,10 @@ public class Environment {
         // Runtime parameters
 
         public static Side alliance = Side.BLUE;
+
+
+
+        // Disables normal auto, enabled in the AutoBackup class.
+        public static boolean emergencyAuto = false;
     }
 }

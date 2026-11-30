@@ -9,6 +9,7 @@ import org.pionerds.ftc.teamcode.Driver.PuppetDriver;
 import org.pionerds.ftc.teamcode.Environment;
 import org.pionerds.ftc.teamcode.Hardware.Hardware;
 import org.pionerds.ftc.teamcode.Hardware.Odometer;
+import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Globals;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
 import org.pionerds.ftc.teamcode.Storage.Launcher;
@@ -28,22 +29,17 @@ public class AutonomousActions {
     public static PuppetDriver puppetDriver;
     public static Odometer odometer;
 
-    /** Drive power when far from the target. */
-    public static double DRIVE_MAX_POWER = 1.0;
-    /** Lowest drive power, just enough to keep the robot creeping into the tolerance. */
-    public static double DRIVE_MIN_POWER = 0.15;
-    /** Distance from the target at which the robot starts slowing down, in centimetres. */
-    public static double DRIVE_SLOWDOWN_CM = 45;
-    /** Turn power per radian of heading error. Flip the sign if heading hold turns the wrong way. */
-    public static double HEADING_KP = 1.0;
-    /** Largest turn power heading hold may use while translating. */
-    public static double HEADING_MAX_POWER = 0.3;
-
-
-    static{
+    static {
         Scheduler.addTask("init", object -> {
-            launcherNectar = Globals.depend("launcherNectar");
-            launcherPollen = Globals.depend("launcherPollen");
+            if (Environment.Parameters.emergencyAuto) return;
+
+            try {
+                launcherNectar = Globals.depend("launcherNectar");
+                launcherPollen = Globals.depend("launcherPollen");
+            } catch(Exception e) {
+                Logger.error("Launchers not available to Auto; scoring utterly disabled");
+                Environment.Capabilities.launchers = false;
+            }
 
             elapsedTime = Scheduler.time;
 
@@ -142,29 +138,76 @@ public class AutonomousActions {
     }
 
 
+    /*
+     * Motion control. Translation runs a PID on the straight-line distance to the waypoint and
+     * drives along the unit vector toward it, so the path stays straight while the speed ramps
+     * up (slew limit), cruises, and eases into the target (P + D). Heading has its own PID, used
+     * both to turn in place and to hold heading while translating.
+     *
+     * Translation gains are in power per cm, heading gains in power per radian.
+     */
+    public static final PIDController translationPid = new PIDController(0.025, 0.002, 0.003, 0.06);
+    public static final PIDController headingPid = new PIDController(1.0, 0.05, 0.06, 0.06);
+
+    static {
+        translationPid.maxOutput = 0.8;
+        translationPid.maxRatePerSec = 1.6;   // 0 -> 0.8 power in 0.5 s
+        translationPid.integralZone = 10;     // cm; only trims out the last bit of error
+        translationPid.integralLimit = 0.1;
+
+        headingPid.maxOutput = 0.6;
+        headingPid.maxRatePerSec = 2.0;
+        headingPid.integralZone = Math.toRadians(15);
+        headingPid.integralLimit = 0.1;
+    }
+
+    private static double lastMotionMs = Double.NaN;
+
+    /** Seconds since the previous motion update; resets with {@link #resetMotion()}. */
+    private static double motionDt() {
+        double now = Scheduler.time.milliseconds();
+        double dt = Double.isNaN(lastMotionMs) ? 0.02 : (now - lastMotionMs) / 1000.0;
+        lastMotionMs = now;
+        // A long gap (e.g. after actions ran) would make the derivative and integral jump.
+        return Math.min(Math.max(dt, 1e-3), 0.1);
+    }
+
+    /** Call when the target changes or the robot stops being driven, so the next move starts from rest. */
+    public static void resetMotion() {
+        translationPid.reset();
+        headingPid.reset();
+        lastMotionMs = Double.NaN;
+    }
+
     /**
+     * Drive toward a field position, holding {@code holdHeading} if it is not null.
+     *
      * @param x target field x in centimetres
      * @param y target field y in centimetres
      * @param t tolerance in centimetres
+     * @param holdHeading heading to hold while driving, in radians, or null to not correct it
      */
-    public static boolean driveToPosition(double x, double y, double t){
+    public static boolean driveToPosition(double x, double y, double t, Double holdHeading){
+        double dt = motionDt();
+
         double Δx = x - Coordination.xCm();
         double Δy = y - Coordination.yCm();
-
-        double[] robot = Coordination.fieldToRobot(Δx, Δy);
-
-        // The error is in centimetres, so using it directly as stick input saturates the motors
-        // until the last centimetre and the robot coasts far past each waypoint. Scale it to a
-        // power that ramps down linearly inside DRIVE_SLOWDOWN_CM instead.
         double distance = Math.hypot(Δx, Δy);
-        double power = Math.max(
-            DRIVE_MIN_POWER,
-            Math.min(DRIVE_MAX_POWER, distance / DRIVE_SLOWDOWN_CM * DRIVE_MAX_POWER)
-        );
-        double scale = distance > 0 ? power / distance : 0;
 
-        double forward = robot[0] * scale;
-        double right = robot[1] * scale;
+        // Stop pushing once inside half the tolerance, so it doesn't hunt around the target.
+        translationPid.deadzone = t / 2;
+        double power = translationPid.update(distance, dt);
+
+        double forward = 0, right = 0;
+        if (distance > 1e-6) {
+            double[] robot = Coordination.fieldToRobot(Δx / distance, Δy / distance);
+            forward = robot[0] * power;
+            right = robot[1] * power;
+        }
+
+        puppetDriver.setRotation(
+            holdHeading == null ? 0 : headingPid.update(Coordination.headingError(holdHeading), dt)
+        );
 
         if (Environment.Capabilities.useFieldCentricDriving) {
             double left = -right;
@@ -181,22 +224,15 @@ public class AutonomousActions {
         return (Math.abs(Δx) <= t && Math.abs(Δy) <= t);
     }
 
-    /**
-     * Turn toward {@code θ} while translating, so strafing doesn't slowly rotate the robot. Uses
-     * the same sign as {@link #driveToRotation}: positive turn power reduces a positive error.
-     */
-    public static void holdRotation(double θ) {
-        double turn = HEADING_KP * Coordination.headingError(θ);
-
-        puppetDriver.setRotation(
-            Math.max(-HEADING_MAX_POWER, Math.min(HEADING_MAX_POWER, turn))
-        );
+    public static boolean driveToPosition(double x, double y, double t) {
+        return driveToPosition(x, y, t, null);
     }
 
     public static boolean driveToRotation(double θ, double t) {
         double Δθ = Coordination.headingError(θ);
 
-        puppetDriver.setRotation(Δθ);
+        headingPid.deadzone = t / 2;
+        puppetDriver.setRotation(headingPid.update(Δθ, motionDt()));
 
         return (Math.abs(Δθ) <= t);
     }

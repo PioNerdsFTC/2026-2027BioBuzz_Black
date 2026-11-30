@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
+	import NumberField from '$lib/components/ui/NumberField.svelte';
+	import Segmented from '$lib/components/ui/Segmented.svelte';
 	import {
 		clamp,
 		defaultAction,
@@ -16,14 +18,17 @@
 
 	let { actions = $bindable() }: { actions: Action[] } = $props();
 
-	const field =
-		'h-7 rounded-sm bg-background-900 px-1.5 text-right text-text-200 outline-none focus:ring-1 focus:ring-accent-400';
+	const MAX_SPEED = 30000;
+
+	const pieces: { value: Piece; label: string }[] = [
+		{ value: 'pollen', label: 'Pollen' },
+		{ value: 'nectar', label: 'Nectar' }
+	];
+	const dots: Record<Piece, string> = { pollen: 'bg-yellow-300', nectar: 'bg-orange-400' };
+
 	const iconButton =
 		'grid h-6 w-6 place-items-center rounded-sm text-text-600 hover:bg-accent-500/15 hover:text-text-200 disabled:pointer-events-none disabled:opacity-0';
-	const pieces: { value: Piece; label: string; dot: string }[] = [
-		{ value: 'pollen', label: 'Pollen', dot: 'bg-yellow-300' },
-		{ value: 'nectar', label: 'Nectar', dot: 'bg-orange-400' }
-	];
+	const stepButton = 'h-full px-2 text-text-500 hover:text-text-100 disabled:opacity-30';
 
 	function move(index: number, offset: number) {
 		const target = index + offset;
@@ -31,25 +36,21 @@
 
 		[actions[index], actions[target]] = [actions[target], actions[index]];
 	}
-
-	function setSeconds(action: Action & { duration: number }, seconds: number) {
-		if (Number.isFinite(seconds)) {
-			action.duration = Math.round(clamp(seconds * 1000, 0, MAX_DURATION_MS));
-		}
-	}
 </script>
 
 {#snippet seconds(action: Action & { duration: number })}
-	<input
-		type="number"
-		min="0"
-		step="0.25"
-		class="{field} w-16"
-		aria-label="Seconds"
-		value={action.duration / 1000}
-		onchange={(event) => setSeconds(action, event.currentTarget.valueAsNumber)}
+	<NumberField
+		class="w-20"
+		value={action.duration}
+		label="Seconds"
+		scale={1 / 1000}
+		step={0.25}
+		min={0}
+		suffix="s"
+		onchange={(ms) => {
+			if (Number.isFinite(ms)) action.duration = Math.round(clamp(ms, 0, MAX_DURATION_MS));
+		}}
 	/>
-	<span class="text-text-600">s</span>
 {/snippet}
 
 <div class="flex flex-col gap-1">
@@ -63,76 +64,60 @@
 			{#if action.type === 'shoot' || action.type === 'aimbot'}
 				<span class="flex h-7 items-center rounded-sm bg-background-900">
 					<button
-						class="h-full px-2 text-text-500 hover:text-text-100 disabled:opacity-30"
+						class={stepButton}
 						aria-label="Fewer"
 						disabled={action.count <= 1}
 						onclick={() => action.count--}>−</button
 					>
-					<span class="w-4 text-center text-text-100" aria-label="Count">{action.count}</span>
+					<span class="w-4 text-center text-text-100 tabular-nums" aria-label="Count"
+						>{action.count}</span
+					>
 					<button
-						class="h-full px-2 text-text-500 hover:text-text-100 disabled:opacity-30"
+						class={stepButton}
 						aria-label="More"
 						disabled={action.count >= MAX_SHOTS}
 						onclick={() => action.count++}>+</button
 					>
 				</span>
 
-				<span class="flex h-7 rounded-sm bg-background-900 p-0.5" role="radiogroup">
-					{#each pieces as piece}
-						<button
-							role="radio"
-							aria-checked={action.piece === piece.value}
-							class="flex items-center gap-1.5 rounded-sm px-2 text-xs
-								{action.piece === piece.value
-								? 'bg-accent-500/25 text-text-100'
-								: 'text-text-600 hover:text-text-300'}"
-							onclick={() => (action.piece = piece.value)}
-						>
-							<span class="h-2 w-2 rounded-full {piece.dot}"></span>
-							{piece.label}
-						</button>
-					{/each}
-				</span>
+				<Segmented options={pieces} bind:value={action.piece} label="Piece" size="sm">
+					{#snippet option(piece)}
+						<span class="h-2 w-2 rounded-full {dots[piece.value]}"></span>
+						{piece.label}
+					{/snippet}
+				</Segmented>
 
 				{#if action.type === 'shoot'}
-					<label
-						class="flex items-center gap-1 text-text-600"
-						title="Launcher speed (0 = launcher default)"
-					>
-						at
-						<input
-							type="number"
-							min="0"
-							max="30000"
-							step="100"
-							class="{field} w-20"
-							value={action.speed}
-							onchange={(event) => {
-								const value = event.currentTarget.valueAsNumber;
-								if (action.type === 'shoot' && Number.isFinite(value)) {
-									action.speed = clamp(value, 0, 30000);
-								}
-							}}
-						/>
-					</label>
+					<NumberField
+						class="w-24"
+						value={action.speed}
+						label="Launcher speed"
+						title="Launcher speed; 0 uses the launcher default"
+						placeholder="default"
+						step={100}
+						min={0}
+						max={MAX_SPEED}
+						onchange={(value) => {
+							if (Number.isFinite(value)) action.speed = clamp(value, 0, MAX_SPEED);
+						}}
+					/>
 				{:else}
-					<label class="flex items-center gap-1 text-text-600" title="Launcher power">
-						at
-						<input
-							type="number"
-							min="0"
-							max="100"
-							step="5"
-							class="{field} w-16"
-							value={Math.round(action.power * 100)}
-							onchange={(event) => {
-								const value = event.currentTarget.valueAsNumber;
-								if (action.type === 'aimbot' && Number.isFinite(value)) {
-									action.power = clamp(value / 100, 0, MAX_POWER);
-								}
-							}}
-						/>%
-					</label>
+					<!-- Aimbot aims on its own; only the launcher power is set -->
+					<NumberField
+						class="w-20"
+						value={action.power}
+						label="Launcher power"
+						title="Launcher motor power"
+						scale={100}
+						digits={0}
+						step={5}
+						min={0}
+						max={100}
+						suffix="%"
+						onchange={(value) => {
+							if (Number.isFinite(value)) action.power = clamp(value, 0, MAX_POWER);
+						}}
+					/>
 				{/if}
 			{:else if action.type === 'intake'}
 				<span class="text-text-600">for</span>

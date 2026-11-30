@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import org.pionerds.ftc.teamcode.Autonomous.Autonomous;
 import org.pionerds.ftc.teamcode.Autonomous.AutonomousActions;
@@ -240,9 +241,7 @@ public class Scheduler {
         double now = time.milliseconds();
 
         Iterator<Task<?>> iterator = tasks.iterator();
-
         iterateDepth++;
-        x++;
 
         try {
             while (iterator.hasNext()) {
@@ -258,11 +257,8 @@ public class Scheduler {
                 }
 
                 if (task.type == ExecutionType.TIMED && task.timestamp <= now) {
-                    try {
-                        task.consumer.accept(null);
-                    } catch (Exception e) {
-                        Logger.error(Log.getStackTraceString(e));
-                    }
+                    try { task.consumer.accept(null); }
+                    catch (Exception e) { Logger.error(Log.getStackTraceString(e)); }
                     iterator.remove();
                 }
             }
@@ -270,14 +266,6 @@ public class Scheduler {
             iterateDepth--;
 
             if (iterateDepth == 0) flushQueues();
-
-            if (x == 500) {
-                Log.d(
-                    "SCHEDULER",
-                    "Took " + (time.milliseconds() - now) + " ms"
-                );
-                x = 0;
-            }
         }
     }
 

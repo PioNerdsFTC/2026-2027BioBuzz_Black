@@ -6,24 +6,16 @@ import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
 
 /**
- * Field dimensions are 365.75 cm x 365.75 cm, however we convert to a 0-100 unit.
+ * Field dimensions are 365.75 cm x 365.75 cm. All positions are stored in centimetres, matching
+ * the dashboard and the odometer.
  */
 public class Coordination {
 
     /** Field width and depth in centimetres. */
     public static final double FIELD_CM = 365.75;
 
-    /** Centimetres per Coordination unit, i.e. the size of 1% of the field. */
-    public static final double UNIT = FIELD_CM / 100;
-
-    /** The dashboard works in Coordination units (0-100); the odometer reports centimetres. */
-    public static double unitsToCm(double units) {
-        return units * UNIT;
-    }
-
-    public static double cmToUnits(double cm) {
-        return cm / UNIT;
-    }
+    /** Distance from any field edge to the field centre, in centimetres. */
+    public static final double CENTER_CM = FIELD_CM / 2;
 
     public static double x = -1;
     public static double y = -1;
@@ -32,11 +24,11 @@ public class Coordination {
 
     /** Current field position in centimetres. */
     public static double xCm() {
-        return unitsToCm(x);
+        return x;
     }
 
     public static double yCm() {
-        return unitsToCm(y);
+        return y;
     }
 
     private static double startX = -1;
@@ -51,10 +43,13 @@ public class Coordination {
 
     /**
      * Odometer reading at the start pose. The OTOS reports centimetres in the robot's axes as they
-     * were when tracking was reset (x to the right, y forward), not field coordinates.
+     * were when tracking was reset (x forward, y to the left), not field coordinates.
      */
     private static double odomXOrigin = 0;
     private static double odomYOrigin = 0;
+
+    /** Here to reduce how many logging calls are made. */
+    private static int logIteration = 0;
 
     static {
         Scheduler.addTask("init", obj -> {
@@ -65,10 +60,10 @@ public class Coordination {
                 Environment.Parameters.Side.RED
             ) {
                 Coordination.x = 0;
-                Coordination.y = 85;
+                Coordination.y = (FIELD_CM * 85) / 100;
             } else {
-                Coordination.x = 100;
-                Coordination.y = 15;
+                Coordination.x = FIELD_CM;
+                Coordination.y = (FIELD_CM * 15) / 100;
             }
 
             Coordination.rotation = 0;
@@ -91,7 +86,15 @@ public class Coordination {
 
             if (Environment.Capabilities.otos) {
                 updatePosition();
-                Logger.log("X: " + x + ", Y: " + y + ", R: " +  rotation);
+
+                if (Environment.Parameters.competing) return;
+
+                logIteration++;
+
+                if (logIteration >= 20) {
+                    Logger.log("X: " + x + ", Y: " + y + ", R: " +  rotation);
+                    logIteration = 0;
+                }
             }
         });
 
@@ -109,16 +112,17 @@ public class Coordination {
      * Converts the odometer's displacement into field coordinates.
      *
      * <p>The OTOS resets its tracking frame when the gyro resets, so its readings are in
-     * centimetres along the robot's axes at that moment: +x is the robot's right, +y is its
-     * front. The defining field heading of those axes is {@link #rotationOffset}, not the start
+     * centimetres along the robot's axes at that moment: +x is the robot's front, +y is its
+     * left. The defining field heading of those axes is {@link #rotationOffset}, not the start
      * heading: the robot may be rotated between init and the start pose. Rotating the
      * displacement by that heading gives a field displacement, which is added to the start
      * position.
      */
     private static void updatePosition() {
-        // The OTOS reports centimetres; convert them into the dashboard's 0-100 units.
-        double right = cmToUnits(Hardware.odometer.x - odomXOrigin);
-        double forward = cmToUnits(Hardware.odometer.y - odomYOrigin);
+        // The OTOS reports centimetres, matching the dashboard's units.
+        // SparkFun OTOS axes: +x is the robot's front, +y is its LEFT (not x-right / y-forward).
+        double forward = Hardware.odometer.x - odomXOrigin;
+        double right = -(Hardware.odometer.y - odomYOrigin);
 
         double cos = Math.cos(rotationOffset);
         double sin = Math.sin(rotationOffset);
@@ -128,16 +132,16 @@ public class Coordination {
     }
 
     /**
-     * Override the starting position, e.g. with one programmed from the dashboard. Call at the
-     * start pose, after the robot has been placed.
+     * Override the starting position, in centimetres, e.g. with one programmed from the dashboard.
+     * Call at the start pose, after the robot has been placed.
      */
     public static void setStart(double x, double y) {
         setStart(x, y, null);
     }
 
     /**
-     * Override the starting position and heading, e.g. with one programmed from the dashboard.
-     * The heading is in radians and is mapped onto the gyro's reset heading. Call at the start
+     * Override the starting position (centimetres) and heading (radians), e.g. with one programmed
+     * from the dashboard. The current physical pose becomes this field pose. Call at the start
      * pose, not during init: this also captures the odometry origin.
      */
     public static void setStart(double x, double y, Double rotation) {
