@@ -79,3 +79,5 @@ lint/generated/
 lint/outputs/
 lint/tmp/
 # lint/reports/
+# Built web dashboard (generated from Web/ by the buildWeb/syncWebAssets Gradle tasks)
+/TeamCode/src/main/assets/web/
