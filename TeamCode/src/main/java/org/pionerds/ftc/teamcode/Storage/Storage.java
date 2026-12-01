@@ -90,13 +90,15 @@ public class Storage {
             ((Launcher) Globals.depend("launcherPollen")).disableLauncher();
         });
 
-        Scheduler.addTask("lid:down", obj -> {
+        Scheduler.addTask("toggle-lid:down", obj -> {
             enablePollenServoReverse();
             ((Launcher) Globals.depend("launcherPollen")).enableLauncher(-20000);
         });
 
-        Scheduler.addTask("lid:up", obj -> {
-
+        Scheduler.addTask("trigger-lid", obj -> {
+//            if (servoLid0.)
+//            servoLid0.setPower(1);
+//            servoLid1.setPower(1);
         });
 
         Scheduler.addTask("toggle-nectar:down", obj -> {
