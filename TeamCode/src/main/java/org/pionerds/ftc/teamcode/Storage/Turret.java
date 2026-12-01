@@ -218,7 +218,7 @@ public class Turret {
             // Logger.warn("LAUNCH VELOCITY GET IS: " + launchMotor.getVelocity());
 
             try {
-                launchMotor.setVelocity(Aimbot.getAngularVelocity(xi, xf, yi, yf, θ));
+                launchMotor.setVelocity(_AimbotCamera.getAngularVelocity(xi, xf, yi, yf, θ));
             } catch(Exception e) {
                 // Ignore. Aimbot will throw sometimes ~~
             }

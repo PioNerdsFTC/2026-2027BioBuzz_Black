@@ -1,6 +1,6 @@
 package org.pionerds.ftc.teamcode.Storage;
 
-public class Aimbot {
+public class _AimbotCamera {
 
     private static final double g = 9.80665;
     private static final double flywheelRadius = 0.051;
