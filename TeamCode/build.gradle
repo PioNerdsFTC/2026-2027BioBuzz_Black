@@ -40,11 +40,35 @@ def webProjectDir = rootProject.file('Web')
 def webBuildDir = new File(webProjectDir, 'build')
 def webAssetsDir = file('src/main/assets/web')
 
+// Locate bun even when the IDE was launched without the shell's PATH.
+def bunExecutable = {
+    def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+    def names = isWindows ? ['bun.exe', 'bun.cmd'] : ['bun']
+    def dirs = (System.getenv('PATH') ?: '').split(File.pathSeparator).toList()
+    dirs += [
+        "${System.getProperty('user.home')}/.bun/bin",
+        '/run/current-system/sw/bin',
+        "/etc/profiles/per-user/${System.getProperty('user.name')}/bin",
+        '/opt/homebrew/bin',
+        '/usr/local/bin',
+    ]
+    for (dir in dirs) {
+        for (name in names) {
+            def f = new File(dir, name)
+            if (f.canExecute()) return f.absolutePath
+        }
+    }
+    return null
+}()
+
 tasks.register('webInstall', Exec) {
     group = 'web'
-    description = 'Installs SvelteKit dependencies (npm ci).'
+    description = 'Installs SvelteKit dependencies (bun install).'
     workingDir webProjectDir
-    commandLine 'cp', "-r", webBuildDir, webAssetsDir
+    onlyIf { bunExecutable != null }
+    commandLine bunExecutable ?: 'bun', 'install'
+    inputs.files(new File(webProjectDir, 'package.json'), new File(webProjectDir, 'bun.lock'))
+    outputs.dir(new File(webProjectDir, 'node_modules'))
     doFirst {
         if (!webProjectDir.isDirectory()) {
             throw new GradleException("SvelteKit project not found at ${webProjectDir}")
@@ -54,10 +78,18 @@ tasks.register('webInstall', Exec) {
 
 tasks.register('buildWeb', Exec) {
     group = 'web'
-    description = 'Builds the SvelteKit dashboard (npm run build).'
+    description = 'Builds the SvelteKit dashboard (bun run build).'
     dependsOn 'webInstall'
     workingDir webProjectDir
-    commandLine 'bun', 'run', 'build'
+    onlyIf { bunExecutable != null }
+    commandLine bunExecutable ?: 'bun', 'run', 'build'
+    // Re-run only when the web sources/config change.
+    inputs.dir(new File(webProjectDir, 'src'))
+    inputs.files(fileTree(webProjectDir) {
+        include '*.json', '*.js', '*.ts', 'bun.lock'
+        include 'static/**'
+    })
+    outputs.dir(webBuildDir)
 }
 
 tasks.register('syncWebAssets', Sync) {
@@ -70,8 +102,14 @@ tasks.register('syncWebAssets', Sync) {
 
 tasks.named('preBuild') {
     dependsOn 'syncWebAssets'
-    if (gradle.startParameter.projectProperties.containsKey('buildWeb')) {
-        dependsOn 'buildWeb'
+    // Build the dashboard on every app build unless -PskipWeb is passed.
+    // Without bun, whatever is already in src/main/assets/web (git-ignored) is deployed as-is.
+    if (!gradle.startParameter.projectProperties.containsKey('skipWeb')) {
+        if (bunExecutable == null) {
+            logger.warn('WARNING: bun not found; the web dashboard will not be rebuilt and may be stale or missing. Install bun from https://bun.sh')
+        } else {
+            dependsOn 'buildWeb'
+        }
     }
 }
 
