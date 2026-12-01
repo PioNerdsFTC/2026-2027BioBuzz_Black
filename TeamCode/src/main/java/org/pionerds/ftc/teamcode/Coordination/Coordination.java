@@ -1,29 +1,23 @@
 package org.pionerds.ftc.teamcode.Coordination;
 
+import com.sun.tools.doclint.Env;
+
 import org.pionerds.ftc.teamcode.Environment;
 import org.pionerds.ftc.teamcode.Hardware.Hardware;
 import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
 
 /**
- * Field dimensions are 365.75 cm x 365.75 cm, however we convert to a 0-100 unit.
+ * Field dimensions are 365.75 cm x 365.75 cm. All positions are stored in centimetres, matching
+ * the dashboard and the odometer.
  */
 public class Coordination {
 
     /** Field width and depth in centimetres. */
     public static final double FIELD_CM = 365.75;
 
-    /** Centimetres per Coordination unit, i.e. the size of 1% of the field. */
-    public static final double UNIT = FIELD_CM / 100;
-
-    /** The dashboard works in Coordination units (0-100); the odometer reports centimetres. */
-    public static double unitsToCm(double units) {
-        return units * UNIT;
-    }
-
-    public static double cmToUnits(double cm) {
-        return cm / UNIT;
-    }
+    /** Distance from any field edge to the field centre, in centimetres. */
+    public static final double CENTER_CM = FIELD_CM / 2;
 
     public static double x = -1;
     public static double y = -1;
@@ -32,11 +26,11 @@ public class Coordination {
 
     /** Current field position in centimetres. */
     public static double xCm() {
-        return unitsToCm(x);
+        return x;
     }
 
     public static double yCm() {
-        return unitsToCm(y);
+        return y;
     }
 
     private static double startX = -1;
@@ -68,10 +62,10 @@ public class Coordination {
                 Environment.Parameters.Side.RED
             ) {
                 Coordination.x = 0;
-                Coordination.y = 85;
+                Coordination.y = (FIELD_CM * 85) / 100;
             } else {
-                Coordination.x = 100;
-                Coordination.y = 15;
+                Coordination.x = FIELD_CM;
+                Coordination.y = (FIELD_CM * 15) / 100;
             }
 
             Coordination.rotation = 0;
@@ -127,10 +121,10 @@ public class Coordination {
      * position.
      */
     private static void updatePosition() {
-        // The OTOS reports centimetres; convert them into the dashboard's 0-100 units.
+        // The OTOS reports centimetres, matching the dashboard's units.
         // SparkFun OTOS axes: +x is the robot's front, +y is its LEFT (not x-right / y-forward).
-        double forward = cmToUnits(Hardware.odometer.x - odomXOrigin);
-        double right = -cmToUnits(Hardware.odometer.y - odomYOrigin);
+        double forward = Hardware.odometer.x - odomXOrigin;
+        double right = -(Hardware.odometer.y - odomYOrigin);
 
         double cos = Math.cos(rotationOffset);
         double sin = Math.sin(rotationOffset);
@@ -140,16 +134,16 @@ public class Coordination {
     }
 
     /**
-     * Override the starting position, e.g. with one programmed from the dashboard. Call at the
-     * start pose, after the robot has been placed.
+     * Override the starting position, in centimetres, e.g. with one programmed from the dashboard.
+     * Call at the start pose, after the robot has been placed.
      */
     public static void setStart(double x, double y) {
         setStart(x, y, null);
     }
 
     /**
-     * Override the starting position and heading, e.g. with one programmed from the dashboard.
-     * The heading is in radians and is mapped onto the gyro's reset heading. Call at the start
+     * Override the starting position (centimetres) and heading (radians), e.g. with one programmed
+     * from the dashboard. The current physical pose becomes this field pose. Call at the start
      * pose, not during init: this also captures the odometry origin.
      */
     public static void setStart(double x, double y, Double rotation) {
@@ -183,6 +177,29 @@ public class Coordination {
         double sin = Math.sin(rotation);
 
         return new double[] { dx * cos + dy * sin, -dx * sin + dy * cos };
+    }
+
+    private double retrieveClosestCell() {
+        double HIVE_CENTER_TO_CENTER = 64.75; // CM
+        double CELL_OFFSET_FROM_CENTER = HIVE_CENTER_TO_CENTER / 2;
+
+        double RAISED_CELL_Y_OFFSET = 47.20; // CM
+
+        double cellPositionX = -1;
+
+        if (Environment.Parameters.alliance == Environment.Parameters.Side.BLUE) {
+            cellPositionX = FIELD_CM / 2 + CELL_OFFSET_FROM_CENTER;
+        } else {
+            cellPositionX = FIELD_CM / 2 - CELL_OFFSET_FROM_CENTER;
+        }
+
+        double firstCellY = FIELD_CM / 2 + RAISED_CELL_Y_OFFSET;
+        double secondCellY = FIELD_CM / 2 + RAISED_CELL_Y_OFFSET;
+
+        return Math.min(
+           Math.sqrt(Math.pow(Coordination.x - cellPositionX, 2) + Math.pow(Coordination.y - firstCellY, 2)),
+           Math.sqrt(Math.pow(Coordination.x - cellPositionX, 2) + Math.pow(Coordination.y - secondCellY, 2))
+        );
     }
 
     /**

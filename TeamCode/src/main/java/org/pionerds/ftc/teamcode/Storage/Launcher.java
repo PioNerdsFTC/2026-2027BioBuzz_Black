@@ -100,20 +100,38 @@ public class Launcher {
     private double overrideLaunchSpeed = 0.00;
     private boolean hasOverrideLaunchSpeed = false;
 
+    /** When non-null, the launcher runs open-loop at this power instead of the aimbot velocity. */
+    private Double powerOverride = null;
+
     public void enableLauncher() {
         isEnabled = true;
+        powerOverride = null;
     }
 
     public void enableLauncher(double speed) {
         isEnabled = true;
         overrideLaunchSpeed = speed;
         hasOverrideLaunchSpeed = true;
+        powerOverride = null;
+    }
+
+    /**
+     * Run the launcher open-loop at a fixed motor power, bypassing the aimbot's velocity control.
+     * Used by autonomous aimbot shots, which set power rather than a hood angle.
+     *
+     * @param power motor power, 0-1
+     */
+    public void enableLauncherPower(double power) {
+        isEnabled = true;
+        hasOverrideLaunchSpeed = false;
+        powerOverride = Math.max(0.0, Math.min(1.0, power));
     }
 
     public void disableLauncher() {
         isEnabled = false;
         overrideLaunchSpeed = 0.00;
         hasOverrideLaunchSpeed = false;
+        powerOverride = null;
     }
 
     public boolean isEnabled() {
@@ -181,6 +199,12 @@ public class Launcher {
             return;
         }
 
+        if (powerOverride != null) {
+            // Open-loop power control (autonomous aimbot shots)
+            launchMotor.setPower(powerOverride);
+            return;
+        }
+
         if (Environment.Capabilities.vision || Environment.Capabilities.aimbotEnabled) {
             if (hasOverrideLaunchSpeed) {
                 // Logger.log("LAUNCH VELOCITY SET TO: "+overrideLaunchSpeed);
@@ -218,7 +242,7 @@ public class Launcher {
             // Logger.warn("LAUNCH VELOCITY GET IS: " + launchMotor.getVelocity());
 
             try {
-                launchMotor.setVelocity(Aimbot.getAngularVelocity(xi, xf, yi, yf, θ));
+                launchMotor.setVelocity(_AimbotCamera.getAngularVelocity(xi, xf, yi, yf, θ));
             } catch(Exception e) {
                 // Ignore. Aimbot will throw sometimes ~~
             }

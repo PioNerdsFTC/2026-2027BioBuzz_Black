@@ -92,13 +92,22 @@ public class Odometer {
         h = 0;
     }
 
+    /**
+     * Corrects a raw OTOS reading using the regression curve produced by calibration.
+     * Currently returns the input unchanged; put the regression equation here.
+     */
+    private double applyCalibration(double value) {
+        // TODO: apply the calibration regression curve, e.g. value = a * value * value + b * value + c;
+        return value;
+    }
+
     public void tick() {
         if (otos == null || offline) return;
 
         SparkFunOTOS.Pose2D pos = otos.getPosition();
 
-        x = pos.x;
-        y = pos.y;
-        h = pos.h;
+        x = applyCalibration(pos.x);
+        y = applyCalibration(pos.y);
+        h = applyCalibration(pos.h);
     }
 }

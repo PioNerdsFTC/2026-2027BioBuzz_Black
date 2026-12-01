@@ -61,3 +61,16 @@
 	--color-accent-900: #102310;
 	--color-accent-950: #081208;
 }
+
+@layer base {
+	/* Native spinners eat most of a narrow number field; arrow keys and the wheel still step */
+	input[type='number'] {
+		appearance: textfield;
+	}
+
+	input[type='number']::-webkit-inner-spin-button,
+	input[type='number']::-webkit-outer-spin-button {
+		appearance: none;
+		margin: 0;
+	}
+}
