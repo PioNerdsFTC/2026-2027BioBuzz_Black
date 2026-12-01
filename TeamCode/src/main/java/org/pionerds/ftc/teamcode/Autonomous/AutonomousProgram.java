@@ -8,17 +8,24 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import org.pionerds.ftc.teamcode.Coordination.Coordination;
+
 /**
  * An autonomous routine built in the dashboard: a starting position, actions to run before moving,
  * and an ordered list of waypoints, each with actions that run once the robot reaches it.
- * All positions are in Coordination units (0-100); headings are in radians. Immutable, so it is
- * safe to share across threads.
+ * All positions are in centimetres; headings are in radians. Immutable, so it is safe to share
+ * across threads.
  */
 public class AutonomousProgram {
     public static final double MAX_DURATION_MS = 30000;
     public static final int MAX_SHOTS = 8;
     /** Upper bound for a SHOOT launcher speed, in the units Launcher.enableLauncher(speed) takes. */
     public static final double MAX_SHOOT_SPEED = 30000;
+
+    /** Largest waypoint tolerance in centimetres. */
+    private static final double MAX_TOLERANCE_CM = Coordination.FIELD_CM / 2;
+    /** Size of one legacy 0-100 Coordination unit, used to migrate saved programs. */
+    private static final double LEGACY_UNIT_CM = Coordination.FIELD_CM / 100;
 
     public static final AutonomousProgram EMPTY =
             new AutonomousProgram(null, null, Collections.emptyList(), Collections.emptyList());
@@ -30,19 +37,23 @@ public class AutonomousProgram {
     public static class Action {
         public enum Type {
             SHOOT,
+            AIMBOT,
             INTAKE,
             WAIT
         }
 
         public final Type type;
 
-        /** SHOOT: "pollen" or "nectar". */
+        /** SHOOT and AIMBOT: "pollen" or "nectar". */
         public final String piece;
 
-        /** SHOOT: how many pieces to launch. */
+        /** SHOOT and AIMBOT: how many pieces to launch. */
         public final int count;
 
-        /** SHOOT: launcher wheel speed, 0 for the launcher's default. INTAKE and WAIT: duration in ms. */
+        /**
+         * SHOOT: launcher wheel speed, 0 for the launcher's default. AIMBOT: launcher motor power,
+         * 0-1 (no angle control; the robot aims). INTAKE and WAIT: duration in ms.
+         */
         public final double value;
 
         Action(Type type, String piece, int count, double value) {
@@ -96,11 +107,18 @@ public class AutonomousProgram {
 
         JSONObject json = new JSONObject(body);
 
+        // Programs saved before the switch to centimetres have no units; scale their coordinates.
+        double scale = "cm".equals(json.optString("units"))
+                ? 1.0
+                : LEGACY_UNIT_CM;
+
         double[] start = null;
         Double startRotation = null;
         if (json.has("start") && !json.isNull("start")) {
             JSONObject point = json.getJSONObject("start");
-            start = new double[] { coordinate(point, "x", "start"), coordinate(point, "y", "start") };
+            start = new double[] {
+                    coordinate(point, "x", "start", scale),
+                    coordinate(point, "y", "start", scale) };
 
             if (point.has("rotation") && !point.isNull("rotation")) {
                 startRotation = rotation(point, "start");
@@ -116,16 +134,18 @@ public class AutonomousProgram {
             JSONObject point = waypoints.getJSONObject(i);
             String where = "waypoint " + (i + 1);
 
-            double tolerance = point.getDouble("tolerance");
-            if (!(tolerance > 0 && tolerance <= 50)) throw new JSONException(where + " tolerance is out of range");
+            double tolerance = point.getDouble("tolerance") * scale;
+            if (!(tolerance > 0 && tolerance <= MAX_TOLERANCE_CM)) {
+                throw new JSONException(where + " tolerance is out of range");
+            }
 
             Double rotation = point.has("rotation") && !point.isNull("rotation")
                     ? rotation(point, where)
                     : null;
 
             steps.add(new Step(
-                    coordinate(point, "x", where),
-                    coordinate(point, "y", where),
+                    coordinate(point, "x", where, scale),
+                    coordinate(point, "y", where, scale),
                     tolerance,
                     rotation,
                     point.optBoolean("intake", false),
@@ -139,6 +159,7 @@ public class AutonomousProgram {
     public String toJson() {
         try {
             JSONObject json = new JSONObject();
+            json.put("units", "cm");
 
             if (start != null) {
                 JSONObject startJson = new JSONObject().put("x", start[0]).put("y", start[1]);
@@ -172,10 +193,11 @@ public class AutonomousProgram {
         }
     }
 
-    private static double coordinate(JSONObject point, String key, String where) throws JSONException {
+    private static double coordinate(JSONObject point, String key, String where, double scale) throws JSONException {
         double value = point.getDouble(key);
-        if (!(value >= 0 && value <= 100)) throw new JSONException(where + " " + key + " is out of range");
-        return value;
+        double max = Coordination.FIELD_CM / scale;
+        if (!(value >= 0 && value <= max)) throw new JSONException(where + " " + key + " is out of range");
+        return value * scale;
     }
 
     private static double rotation(JSONObject point, String where) throws JSONException {
@@ -208,6 +230,21 @@ public class AutonomousProgram {
                     actions.add(new Action(Action.Type.SHOOT, piece, count, speed));
                     break;
                 }
+                case "aimbot": {
+                    String piece = action.getString("piece");
+                    if (!piece.equals("pollen") && !piece.equals("nectar")) {
+                        throw new JSONException(where + " has an unknown game piece '" + piece + "'");
+                    }
+
+                    int count = action.getInt("count");
+                    if (count < 1 || count > MAX_SHOTS) throw new JSONException(where + " shot count is out of range");
+
+                    double power = action.getDouble("power");
+                    if (!(power >= 0 && power <= 1)) throw new JSONException(where + " launcher power is out of range");
+
+                    actions.add(new Action(Action.Type.AIMBOT, piece, count, power));
+                    break;
+                }
                 case "intake":
                     actions.add(new Action(Action.Type.INTAKE, null, 0, duration(action, where)));
                     break;
@@ -237,6 +274,9 @@ public class AutonomousProgram {
             switch (action.type) {
                 case SHOOT:
                     json.put("type", "shoot").put("piece", action.piece).put("count", action.count).put("speed", action.value);
+                    break;
+                case AIMBOT:
+                    json.put("type", "aimbot").put("piece", action.piece).put("count", action.count).put("power", action.value);
                     break;
                 case INTAKE:
                     json.put("type", "intake").put("duration", action.value);
