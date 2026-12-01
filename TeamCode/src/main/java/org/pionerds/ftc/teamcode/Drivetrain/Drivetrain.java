@@ -94,10 +94,6 @@ public class Drivetrain {
         axial = newX * magnitude;
         lateral = newY * magnitude;
         yaw = driver.rightStickX();
-
-
-
-
     }
 
 

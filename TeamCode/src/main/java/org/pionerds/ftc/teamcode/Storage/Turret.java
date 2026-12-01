@@ -58,13 +58,13 @@ public class Turret {
         UUID toggleLauncher = Scheduler.addTask("toggle-turret-flywheel:down", obj -> {
             if (launcherToggled[0]){
                 disableLauncher();
+                return;
             }
-            else {
-                if(this.name.equals("launcherNectar")){
-                    //enableLauncher(0);
-                } else {
-                    enableLauncher(1020);
-                }
+
+            if (this.name.equals("launcherNectar")){
+//                enableLauncher(0);
+            } else {
+                enableLauncher(1020);
             }
 
             launcherToggled[0] = !launcherToggled[0];

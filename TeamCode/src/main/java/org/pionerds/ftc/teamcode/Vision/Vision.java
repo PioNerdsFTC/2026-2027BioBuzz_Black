@@ -35,7 +35,7 @@ public class Vision {
     private static VisionPortal visionPortal;
 
     static {
-        Scheduler.addTask("init", obj -> {
+        Scheduler.addTask("init", (obj) -> {
             if (!Environment.Capabilities.vision) return;
 
             aprilTagProcessorBuilder = new AprilTagProcessor.Builder();
