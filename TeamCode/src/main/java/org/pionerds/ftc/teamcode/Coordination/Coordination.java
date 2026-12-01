@@ -1,5 +1,7 @@
 package org.pionerds.ftc.teamcode.Coordination;
 
+import com.sun.tools.doclint.Env;
+
 import org.pionerds.ftc.teamcode.Environment;
 import org.pionerds.ftc.teamcode.Hardware.Hardware;
 import org.pionerds.ftc.teamcode.Logging.Logger;
@@ -175,6 +177,29 @@ public class Coordination {
         double sin = Math.sin(rotation);
 
         return new double[] { dx * cos + dy * sin, -dx * sin + dy * cos };
+    }
+
+    private double retrieveClosestCell() {
+        double HIVE_CENTER_TO_CENTER = 64.75; // CM
+        double CELL_OFFSET_FROM_CENTER = HIVE_CENTER_TO_CENTER / 2;
+
+        double RAISED_CELL_Y_OFFSET = 47.20; // CM
+
+        double cellPositionX = -1;
+
+        if (Environment.Parameters.alliance == Environment.Parameters.Side.BLUE) {
+            cellPositionX = FIELD_CM / 2 + CELL_OFFSET_FROM_CENTER;
+        } else {
+            cellPositionX = FIELD_CM / 2 - CELL_OFFSET_FROM_CENTER;
+        }
+
+        double firstCellY = FIELD_CM / 2 + RAISED_CELL_Y_OFFSET;
+        double secondCellY = FIELD_CM / 2 + RAISED_CELL_Y_OFFSET;
+
+        return Math.min(
+           Math.sqrt(Math.pow(Coordination.x - cellPositionX, 2) + Math.pow(Coordination.y - firstCellY, 2)),
+           Math.sqrt(Math.pow(Coordination.x - cellPositionX, 2) + Math.pow(Coordination.y - secondCellY, 2))
+        );
     }
 
     /**
