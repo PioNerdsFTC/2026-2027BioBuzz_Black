@@ -51,6 +51,7 @@ public class Autonomous {
 
         enum Kind {
             LAUNCH_ON,
+            LAUNCH_POWER,
             LAUNCH_OFF,
             INTAKE_ON,
             INTAKE_OFF,
@@ -58,9 +59,12 @@ public class Autonomous {
         }
 
         final Kind kind;
-        /** LAUNCH_ON / LAUNCH_OFF: "pollen" or "nectar". */
+        /** LAUNCH_ON / LAUNCH_POWER / LAUNCH_OFF: "pollen" or "nectar". */
         final String piece;
-        /** LAUNCH_ON: launcher speed, 0 for the launcher's default. DELAY: milliseconds. */
+        /**
+         * LAUNCH_ON: launcher speed, 0 for the launcher's default. LAUNCH_POWER: launcher motor
+         * power, 0-1. DELAY: milliseconds.
+         */
         final double value;
 
         Op(Kind kind, String piece, double value) {
@@ -81,6 +85,10 @@ public class Autonomous {
     private static double opsResumeAt = 0;
     private static boolean intakeRunning = false;
 
+    /**
+     * Program uploaded from the dashboard. Loaded into the queues when an autonomous run starts.
+     * Replaced wholesale (never mutated) since it is written from the web server thread.
+     */
     private static volatile AutonomousProgram program = AutonomousProgram.EMPTY;
 
 
@@ -157,7 +165,10 @@ public class Autonomous {
                 Double startRotation = current.startRotation;
 
                 if (startRotation == null) {
-                    startRotation = Math.atan2(50 - start[1], 50 - start[0]);
+                    startRotation = Math.atan2(
+                        Coordination.CENTER_CM - start[1],
+                        Coordination.CENTER_CM - start[0]
+                    );
                 }
 
                 Coordination.setStart(start[0], start[1], startRotation);
@@ -205,7 +216,7 @@ public class Autonomous {
     }
 
     /**
-     * Queue a movement to {x, y, tolerance} in Coordination units, optionally
+     * Queue a movement to {x, y, tolerance} in centimetres, optionally
      * {x, y, tolerance, rotation} where rotation is a target heading in radians.
      */
     public static void requestMovement(double[] xyT) {
@@ -232,7 +243,10 @@ public class Autonomous {
 
         Double rotation = program.startRotation;
         if (rotation == null) {
-            rotation = Math.atan2(50 - start[1], 50 - start[0]);
+            rotation = Math.atan2(
+                Coordination.CENTER_CM - start[1],
+                Coordination.CENTER_CM - start[0]
+            );
         }
 
         Coordination.setStart(start[0], start[1], rotation);
@@ -293,25 +307,15 @@ public class Autonomous {
     }
 
     /**
-     * Waypoints arrive from the dashboard in Coordination units (0-100), but the drive loop works
-     * in centimeters, matching the odometer. Convert both the target and its tolerance here, then
-     * let {@link AutonomousActions#driveToPosition} convert the field error into the drivetrain's
-     * frame via {@link Coordination#fieldToRobot}.
+     * Waypoints arrive from the dashboard in centimetres, matching the odometer. Feed the target
+     * and its tolerance straight to {@link AutonomousActions#driveToPosition}, which converts the
+     * field error into the drivetrain's frame via {@link Coordination#fieldToRobot}.
      */
     private static void drivePositionToward(Step step) {
-        double targetXCm = Coordination.unitsToCm(step.x);
-        double targetYCm = Coordination.unitsToCm(step.y);
-        double currentXCm = Coordination.xCm();
-        double currentYCm = Coordination.yCm();
-
-        double deltaXCm = targetXCm - currentXCm;
-        double deltaYCm = targetYCm - currentYCm;
-        double distanceCm = Math.hypot(deltaXCm, deltaYCm);
-
         AutonomousActions.driveToPosition(
-            targetXCm,
-            targetYCm,
-            Coordination.unitsToCm(step.tolerance),
+            step.x,
+            step.y,
+            step.tolerance,
             holdHeading
         );
     }
@@ -324,13 +328,11 @@ public class Autonomous {
     }
 
     private static boolean isPositionReached(Step step) {
-        double tolerance = Coordination.unitsToCm(step.tolerance);
+        double tolerance = step.tolerance;
 
         return (
-            Math.abs(Coordination.unitsToCm(step.x) - Coordination.xCm()) <=
-                tolerance &&
-            Math.abs(Coordination.unitsToCm(step.y) - Coordination.yCm()) <=
-                tolerance
+            Math.abs(step.x - Coordination.xCm()) <= tolerance &&
+            Math.abs(step.y - Coordination.yCm()) <= tolerance
         );
     }
 
@@ -355,7 +357,13 @@ public class Autonomous {
 
             switch (action.type) {
                 case SHOOT:
-                    ops.add(new Op(Op.Kind.LAUNCH_ON, action.piece, action.value));
+                case AIMBOT:
+                    if (action.type == Action.Type.AIMBOT) {
+                        // Aimbot has no angle control: run the launcher open-loop at a power
+                        ops.add(new Op(Op.Kind.LAUNCH_POWER, action.piece, action.value));
+                    } else {
+                        ops.add(new Op(Op.Kind.LAUNCH_ON, action.piece, action.value));
+                    }
 
                     if (!action.piece.equals(spinning)) ops.add(
                         new Op(Op.Kind.DELAY, null, LAUNCHER_SPIN_UP_MS)
@@ -367,7 +375,8 @@ public class Autonomous {
 
                     boolean nextIsSameShot =
                         i + 1 < actions.size() &&
-                        actions.get(i + 1).type == Action.Type.SHOOT &&
+                        (actions.get(i + 1).type == Action.Type.SHOOT ||
+                            actions.get(i + 1).type == Action.Type.AIMBOT) &&
                         actions.get(i + 1).piece.equals(action.piece);
 
                     if (!nextIsSameShot) {
@@ -403,6 +412,13 @@ public class Autonomous {
                     );
                     setLauncher(op.piece, true, op.value);
                     break;
+                case LAUNCH_POWER:
+                    Logger.log(
+                        "Autonomous: aimbot launching " + op.piece +
+                            " at " + Math.round(op.value * 100) + "% power"
+                    );
+                    setLauncherPower(op.piece, op.value);
+                    break;
                 case LAUNCH_OFF:
                     setLauncher(op.piece, false, 0);
                     break;
@@ -434,6 +450,16 @@ public class Autonomous {
             else if (speed > 0) AutonomousActions.launchNectar(speed);
             else AutonomousActions.launchNectar();
         }
+    }
+
+    /** Run a launcher open-loop at a fixed power (autonomous aimbot shots). */
+    private static void setLauncherPower(String piece, double power) {
+        boolean pollen = piece.equals("pollen");
+
+        if ((pollen ? AutonomousActions.launcherPollen : AutonomousActions.launcherNectar) == null) return;
+
+        if (pollen) AutonomousActions.launchPollenPower(power);
+        else AutonomousActions.launchNectarPower(power);
     }
 
     private static void setIntake(boolean on) {

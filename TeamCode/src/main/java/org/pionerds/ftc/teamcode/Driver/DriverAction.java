@@ -14,7 +14,8 @@ public enum DriverAction {
     TRIGGER_EJECTION_INTAKE,
     POLLEN_UP,
     POLLEN_DOWN,
-    TRIGGER_LID,
+    LID_DOWN,
+    LID_UP,
     TURN_RIGHT;
 
     public String toString() {

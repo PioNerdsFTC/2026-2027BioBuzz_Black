@@ -68,6 +68,13 @@ public class AutonomousActions {
         Storage.enableNectarServo();
     }
 
+    /** Run the nectar launcher open-loop at a fixed power (autonomous aimbot). */
+    public static void launchNectarPower(double power){
+        if(!Environment.Capabilities.launchers) return;
+        launcherNectar.enableLauncherPower(power);
+        Storage.enableNectarServo();
+    }
+
     public static void stopLaunchingNectar(){
         if(!Environment.Capabilities.launchers) return;
         // Disable the nectar launcher
@@ -92,6 +99,13 @@ public class AutonomousActions {
         launcherPollen.enableLauncher(speed);
 
         // Enable the feeding servo for the nectar launcher
+        Storage.enablePollenServo();
+    }
+
+    /** Run the pollen launcher open-loop at a fixed power (autonomous aimbot). */
+    public static void launchPollenPower(double power) {
+        if(!Environment.Capabilities.launchers) return;
+        launcherPollen.enableLauncherPower(power);
         Storage.enablePollenServo();
     }
 

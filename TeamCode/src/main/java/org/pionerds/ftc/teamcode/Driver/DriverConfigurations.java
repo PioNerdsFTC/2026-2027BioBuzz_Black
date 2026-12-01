@@ -23,11 +23,10 @@ public class DriverConfigurations {
             }
 
             driver1 = new Driver(Globals.depend("gamepad1"))
-                    .addControl(
-                        DriverInput.LEFT_BUMPER,
-                        DriverAction.TRIGGER_LID,
-                   false
-        );
+                    .addControl(DriverInput.DPAD_UP,DriverAction.LID_UP,true)
+                    .addControl(DriverInput.DPAD_DOWN, DriverAction.LID_DOWN, true)
+            ;
+
                 //.addControl(DriverInput.A, DriverAction.TRIGGER_INTAKE, true)
 
 
