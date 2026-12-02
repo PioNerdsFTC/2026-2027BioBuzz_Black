@@ -14,6 +14,9 @@ public class Odometer {
 
     private static final int HEALTH_CHECK_MS = 500;
 
+    /** Consecutive failed health checks before odometry is declared offline, to ride out I2C blips. */
+    private static final int DISCONNECT_GRACE = 3;
+
     SparkFunOTOS otos;
 
     public double x = 0;
@@ -21,6 +24,8 @@ public class Odometer {
     public double h = 0;
 
     public boolean offline = false;
+
+    private int missedChecks = 0;
 
     private UUID healthCheck = null;
 
@@ -36,6 +41,11 @@ public class Odometer {
         otos.resetTracking();
 
         offline = false;
+        missedChecks = 0;
+
+        // init() only runs after a successful hardwareMap lookup, so odometry is usable again even
+        // if a previous run latched the capability off.
+        Environment.Capabilities.otos = true;
 
         if (healthCheck != null) Scheduler.removeTask(healthCheck);
         scheduleHealthCheck();
@@ -60,26 +70,30 @@ public class Odometer {
         boolean connected;
 
         try {
-            connected = otos.isConnected();
+            connected = otos != null && otos.isConnected();
         } catch (Exception e) {
             connected = false;
         }
 
-        if (!connected && !offline) {
+        if (connected) {
+            missedChecks = 0;
+
+            if (offline) {
+                try {
+                    // A power cycle drops the unit settings, so re-apply them. Tracking may also
+                    // have restarted from zero, so Autonomous stays stopped for the rest of the run.
+                    configure();
+                    offline = false;
+                    Environment.Capabilities.otos = true;
+                    Logger.warn("OTOS reconnected; its position may have reset");
+                } catch (Exception e) {
+                    Logger.error(e);
+                }
+            }
+        } else if (!offline && ++missedChecks >= DISCONNECT_GRACE) {
             offline = true;
             Environment.Capabilities.otos = false;
             Logger.error("OTOS disconnected, odometry disabled");
-        } else if (connected && offline) {
-            try {
-                // A power cycle drops the unit settings, so re-apply them. Tracking may also
-                // have restarted from zero, so Autonomous stays stopped for the rest of the run.
-                configure();
-                offline = false;
-                Environment.Capabilities.otos = true;
-                Logger.warn("OTOS reconnected; its position may have reset");
-            } catch (Exception e) {
-                Logger.error(e);
-            }
         }
 
         scheduleHealthCheck();
