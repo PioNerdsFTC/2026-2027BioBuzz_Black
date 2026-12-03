@@ -179,7 +179,7 @@ public class Coordination {
         return new double[] { dx * cos + dy * sin, -dx * sin + dy * cos };
     }
 
-    private double retrieveClosestCell() {
+    public static double retrieveClosestCellDistance() {
         double HIVE_CENTER_TO_CENTER = 64.75; // CM
         double CELL_OFFSET_FROM_CENTER = HIVE_CENTER_TO_CENTER / 2;
 
