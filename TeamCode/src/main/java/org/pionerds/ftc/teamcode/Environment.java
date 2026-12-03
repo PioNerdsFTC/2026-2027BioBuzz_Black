@@ -34,7 +34,7 @@ public class Environment {
 
         // Runtime parameters
 
-        public static Side alliance = Side.BLUE;
+        public static Side alliance = Side.RED;
 
 
 

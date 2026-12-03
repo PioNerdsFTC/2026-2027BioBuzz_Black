@@ -193,7 +193,7 @@ public class Coordination {
             cellPositionX = FIELD_CM / 2 - CELL_OFFSET_FROM_CENTER;
         }
 
-        double firstCellY = FIELD_CM / 2 + RAISED_CELL_Y_OFFSET;
+        double firstCellY = FIELD_CM / 2 - RAISED_CELL_Y_OFFSET;
         double secondCellY = FIELD_CM / 2 + RAISED_CELL_Y_OFFSET;
 
         return Math.min(
