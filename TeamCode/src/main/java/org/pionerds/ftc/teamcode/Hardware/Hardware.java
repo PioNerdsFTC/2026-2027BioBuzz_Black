@@ -45,15 +45,16 @@ public final class Hardware {
                     }
                 }
 
-                if (Environment.Capabilities.otos) {
-                    try {
-                        otos = hardwareMap.get(SparkFunOTOS.class, "otos");
-                        Hardware.odometer.init(otos);
-                    } catch (Exception e) {
-                        otos = null;
-                        Environment.Capabilities.otos = false;
-                        Logger.warn("OTOS not available, odometry disabled");
-                    }
+                // Always re-probe the OTOS: Capabilities.otos may still be latched false from a
+                // transient disconnect in a previous run, and gating on it would skip init (and
+                // the only health-check scheduling) forever.
+                try {
+                    otos = hardwareMap.get(SparkFunOTOS.class, "otos");
+                    Hardware.odometer.init(otos);
+                } catch (Exception e) {
+                    otos = null;
+                    Environment.Capabilities.otos = false;
+                    Logger.warn("OTOS not available, odometry disabled");
                 }
 
                 Hardware.gyro.init();
