@@ -1,5 +1,6 @@
 package org.pionerds.ftc.teamcode.Storage;
 
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -19,6 +20,7 @@ public class Turret {
     private String name;
     private DcMotorEx launchMotor;
     private Servo hoodServo;
+    private CRServo swivelServo;
 
     private boolean isEnabled = false;
 
