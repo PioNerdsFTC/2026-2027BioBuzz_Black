@@ -86,9 +86,6 @@ public class Turret {
         );
     }
 
-    public void setLauncherOffsetFromCamera(double[] launcherOffsetFromCamera) {
-        this.launcherOffsetFromCamera = launcherOffsetFromCamera;
-    }
 
     /**
      * @param theta hood angle in degrees, 0-180. Servo positions are 0-1.
