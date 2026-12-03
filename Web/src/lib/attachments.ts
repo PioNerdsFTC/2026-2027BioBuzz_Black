@@ -13,7 +13,7 @@ export function persist<T>(read: () => T, write: (value: T) => void): Attachment
  * and reports whether it is pinned so the caller can offer a way back.
  */
 export function stickToBottom(onpin: (pinned: boolean) => void): Attachment<HTMLElement> {
-	return (node) => {
+	return (node: HTMLElement) => {
 		let pinned = true;
 
 		const onscroll = () => {
@@ -36,7 +36,7 @@ export function stickToBottom(onpin: (pinned: boolean) => void): Attachment<HTML
 }
 
 /** Opens a `<dialog>` as a modal (focus trap, Escape, top layer) for as long as it is mounted. */
-export const modal: Attachment<HTMLDialogElement> = (dialog) => {
+export const modal: Attachment<HTMLDialogElement> = (dialog: HTMLDialogElement) => {
 	dialog.showModal();
 	return () => dialog.close();
 };
