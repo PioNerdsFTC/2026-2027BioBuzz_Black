@@ -142,7 +142,7 @@ public class Autonomous {
             }
 
             if (!Environment.Capabilities.otos) {
-                Logger.error("Autonomous will not run due to the Odometer not being available");
+                Logger.error("Odometer not available, Autonomous will not run");
                 disabled = true;
                 return;
             }
@@ -216,7 +216,7 @@ public class Autonomous {
     }
 
     /**
-     * Queue a movement to {x, y, tolerance} in centimetres, optionally
+     * Queue a movement to {x, y, tolerance} in centimeters, optionally
      * {x, y, tolerance, rotation} where rotation is a target heading in radians.
      */
     public static void requestMovement(double[] xyT) {
@@ -307,7 +307,7 @@ public class Autonomous {
     }
 
     /**
-     * Waypoints arrive from the dashboard in centimetres, matching the odometer. Feed the target
+     * Waypoints arrive from the dashboard in centimeters, matching the odometer. Feed the target
      * and its tolerance straight to {@link AutonomousActions#driveToPosition}, which converts the
      * field error into the drivetrain's frame via {@link Coordination#fieldToRobot}.
      */

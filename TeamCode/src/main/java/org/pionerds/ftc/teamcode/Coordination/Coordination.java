@@ -8,15 +8,15 @@ import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
 
 /**
- * Field dimensions are 365.75 cm x 365.75 cm. All positions are stored in centimetres, matching
+ * Field dimensions are 365.75 cm x 365.75 cm. All positions are stored in centimeters, matching
  * the dashboard and the odometer.
  */
 public class Coordination {
 
-    /** Field width and depth in centimetres. */
+    /** Field width and depth in centimeters. */
     public static final double FIELD_CM = 365.75;
 
-    /** Distance from any field edge to the field centre, in centimetres. */
+    /** Distance from any field edge to the field center, in centimeters. */
     public static final double CENTER_CM = FIELD_CM / 2;
 
     public static double x = -1;
@@ -24,7 +24,7 @@ public class Coordination {
 
     public static double rotation = 0;
 
-    /** Current field position in centimetres. */
+    /** Current field position in centimeters. */
     public static double xCm() {
         return x;
     }
@@ -44,7 +44,7 @@ public class Coordination {
     private static double rotationOffset = 0;
 
     /**
-     * Odometer reading at the start pose. The OTOS reports centimetres in the robot's axes as they
+     * Odometer reading at the start pose. The OTOS reports centimeters in the robot's axes as they
      * were when tracking was reset (x forward, y to the left), not field coordinates.
      */
     private static double odomXOrigin = 0;
@@ -114,14 +114,14 @@ public class Coordination {
      * Converts the odometer's displacement into field coordinates.
      *
      * <p>The OTOS resets its tracking frame when the gyro resets, so its readings are in
-     * centimetres along the robot's axes at that moment: +x is the robot's front, +y is its
+     * centimeters along the robot's axes at that moment: +x is the robot's front, +y is its
      * left. The defining field heading of those axes is {@link #rotationOffset}, not the start
      * heading: the robot may be rotated between init and the start pose. Rotating the
      * displacement by that heading gives a field displacement, which is added to the start
      * position.
      */
     private static void updatePosition() {
-        // The OTOS reports centimetres, matching the dashboard's units.
+        // The OTOS reports centimeters, matching the dashboard's units.
         // SparkFun OTOS axes: +x is the robot's front, +y is its LEFT (not x-right / y-forward).
         double forward = Hardware.odometer.x - odomXOrigin;
         double right = -(Hardware.odometer.y - odomYOrigin);
@@ -134,7 +134,7 @@ public class Coordination {
     }
 
     /**
-     * Override the starting position, in centimetres, e.g. with one programmed from the dashboard.
+     * Override the starting position, in centimeters, e.g. with one programmed from the dashboard.
      * Call at the start pose, after the robot has been placed.
      */
     public static void setStart(double x, double y) {
@@ -142,7 +142,7 @@ public class Coordination {
     }
 
     /**
-     * Override the starting position (centimetres) and heading (radians), e.g. with one programmed
+     * Override the starting position (centimeters) and heading (radians), e.g. with one programmed
      * from the dashboard. The current physical pose becomes this field pose. Call at the start
      * pose, not during init: this also captures the odometry origin.
      */
