@@ -1,7 +1,5 @@
 package org.pionerds.ftc.teamcode.Coordination;
 
-import com.sun.tools.doclint.Env;
-
 import org.pionerds.ftc.teamcode.Environment;
 import org.pionerds.ftc.teamcode.Hardware.Hardware;
 import org.pionerds.ftc.teamcode.Logging.Logger;
