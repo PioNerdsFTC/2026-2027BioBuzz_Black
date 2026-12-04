@@ -35,8 +35,9 @@ public class Environment {
         // Runtime parameters
 
         // Set from the dashboard (see Core /api/alliance) on the web server thread, read by the
-        // robot loop, so keep writes visible across threads.
-        public static volatile Side alliance = Side.BLUE;
+        // robot loop, so keep writes visible across threads. Defaults to red until the dashboard
+        // sends its side.
+        public static volatile Side alliance = Side.RED;
 
 
 

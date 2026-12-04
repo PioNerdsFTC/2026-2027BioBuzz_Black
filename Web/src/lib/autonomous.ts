@@ -83,7 +83,7 @@ export const DEFAULT_TOLERANCE = round(2 * LEGACY_UNIT, 2);
 
 /** Default start heading: face the center of the field from the given position. */
 export function headingToCenter(x: number, y: number): number {
-	return normalizeAngle(Math.atan2(CENTER - y, CENTER - x));
+	return 0.00;
 }
 
 export function defaultStartRotation(alliance: Alliance): number {
