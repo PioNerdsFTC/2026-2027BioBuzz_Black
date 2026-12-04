@@ -2,6 +2,8 @@
 	import EditorToolbar from './EditorToolbar.svelte';
 	import PathRow, { PATH_GRID } from './PathRow.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import RowControls from '$lib/components/ui/RowControls.svelte';
 	import NumberField from '$lib/components/ui/NumberField.svelte';
 	import { clamp, clampStart, normalizeAngle, MAX_TOLERANCE, type Waypoint } from '$lib/autonomous';
 	import { editor } from '$lib/editor.svelte';
@@ -20,9 +22,6 @@
 	function setRotation(point: { rotation?: number }, value: number) {
 		point.rotation = Number.isFinite(value) ? normalizeAngle(value) : undefined;
 	}
-
-	const rowButton =
-		'grid h-6 w-6 place-items-center rounded-sm text-text-600 hover:bg-accent-500/15 hover:text-text-200 disabled:pointer-events-none disabled:opacity-0';
 </script>
 
 {#snippet length(value: number, label: string, onchange: (value: number) => void)}
@@ -127,41 +126,24 @@
 					>
 						<Icon name="intake" size={14} />
 					</button>
-					<span class="flex opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
-						<button
-							class={rowButton}
-							aria-label="Move waypoint {i + 1} up"
-							disabled={i === 0}
-							onclick={() => editor.moveWaypoint(i, -1)}
-						>
-							<Icon name="chevronUp" size={14} />
-						</button>
-						<button
-							class={rowButton}
-							aria-label="Move waypoint {i + 1} down"
-							disabled={i === waypoints.length - 1}
-							onclick={() => editor.moveWaypoint(i, 1)}
-						>
-							<Icon name="chevronDown" size={14} />
-						</button>
-						<button
-							class="{rowButton} hover:text-red-400"
-							aria-label="Remove waypoint {i + 1}"
-							onclick={() => editor.removeWaypoint(i)}
-						>
-							<Icon name="x" size={14} />
-						</button>
-					</span>
+					<RowControls
+						index={i}
+						count={waypoints.length}
+						label="waypoint {i + 1}"
+						onmove={(offset) => editor.moveWaypoint(i, offset)}
+						onremove={() => editor.removeWaypoint(i)}
+					/>
 				{/snippet}
 			</PathRow>
 		{/each}
 
-		<button
-			class="mt-2 flex h-8 w-full items-center justify-center gap-2 rounded-sm border border-dashed border-accent-500/30 text-sm text-text-600 hover:border-accent-400 hover:text-text-200"
+		<Button
+			icon="plus"
+			class="mt-2 w-full border-dashed"
+			title="Add a waypoint after the last one, or click the field"
 			onclick={() => editor.addWaypoint()}
 		>
-			<Icon name="plus" size={14} />
 			Add waypoint
-		</button>
+		</Button>
 	</div>
 </div>

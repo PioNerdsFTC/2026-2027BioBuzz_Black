@@ -20,7 +20,15 @@
 
 	{#snippet actions()}
 		<Button variant="ghost" onclick={() => (calibrator.importPreview = null)}>Cancel</Button>
-		<Button variant="danger" onclick={() => calibrator.commitImport('replace')}>Replace</Button>
-		<Button variant="primary" onclick={() => calibrator.commitImport('append')}>Append</Button>
+		<Button
+			variant="danger"
+			onclick={() => calibrator.commitImport('replace')}
+			title="Discard the saved rows">Replace</Button
+		>
+		<Button
+			variant="primary"
+			onclick={() => calibrator.commitImport('append')}
+			title="Keep the saved rows">Append</Button
+		>
 	{/snippet}
 </Dialog>

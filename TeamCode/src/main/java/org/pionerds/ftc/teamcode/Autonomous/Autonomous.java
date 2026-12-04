@@ -300,7 +300,7 @@ public class Autonomous {
         stepQueue.remove(0);
         opQueue.addAll(expand(step.actions));
 
-        Logger.log(
+        Logger.debug(
             "Autonomous: reached (" + step.x + ", " + step.y + "), " +
                 stepQueue.size() + " waypoints left"
         );

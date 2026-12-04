@@ -1,11 +1,14 @@
 <script lang="ts">
 	import Board from '$lib/components/board/Board.svelte';
 	import BoardMessage from '$lib/components/board/BoardMessage.svelte';
+	import LiveRobot from '$lib/components/board/LiveRobot.svelte';
 	import Robot from '$lib/components/board/Robot.svelte';
 	import PathEditor from '$lib/components/autonomous/PathEditor.svelte';
 	import PathOverlay from '$lib/components/autonomous/PathOverlay.svelte';
-	import CalibrationOverlay from '$lib/components/calibration/CalibrationOverlay.svelte';
 	import CalibrationPanel from '$lib/components/calibration/CalibrationPanel.svelte';
+	import CalibrationTabs from '$lib/components/calibration/CalibrationTabs.svelte';
+	import OdometerOverlay from '$lib/components/calibration/OdometerOverlay.svelte';
+	import LauncherOverlay from '$lib/components/calibration/LauncherOverlay.svelte';
 	import Header from '$lib/components/layout/Header.svelte';
 	import Sidebar from '$lib/components/layout/Sidebar.svelte';
 	import LiveToolbar from '$lib/components/live/LiveToolbar.svelte';
@@ -15,14 +18,17 @@
 	import { headingToCenter, saveLocalProgram } from '$lib/autonomous';
 	import { saveCalibration } from '$lib/calibration';
 	import { calibrator } from '$lib/calibrator.svelte';
+	import { launcherCalibration } from '$lib/launcher.svelte';
+	import { saveLauncherState } from '$lib/launcher';
 	import { editor } from '$lib/editor.svelte';
+	import { opmode } from '$lib/opmode.svelte';
 	import { robot } from '$lib/robot.svelte';
 	import { settings, type Mode } from '$lib/settings.svelte';
 
 	const TITLES: Record<Mode, string> = {
 		live: 'Logs',
-		autonomous: 'Autonomous path',
-		calibration: 'Odometry calibration'
+		autonomous: 'Path',
+		calibration: 'Calibration'
 	};
 
 	const start = $derived(editor.program.start);
@@ -31,8 +37,10 @@
 <div
 	class="grid h-screen grid-rows-[auto_minmax(0,1fr)] font-mono text-text-400"
 	{@attach robot.connect}
+	{@attach opmode.connect}
 	{@attach persist(() => $state.snapshot(editor.program), saveLocalProgram)}
 	{@attach persist(() => $state.snapshot(calibrator.data), saveCalibration)}
+	{@attach persist(() => $state.snapshot(launcherCalibration.data), saveLauncherState)}
 >
 	<Header />
 
@@ -55,14 +63,18 @@
 					{/if}
 
 					{#if settings.mode === 'calibration'}
-						<CalibrationOverlay />
+						{#if calibrator.kind === 'odometer'}
+							<OdometerOverlay />
+						{:else}
+							<LauncherOverlay />
+						{/if}
 					{/if}
 
 					{#if robot.hasPose}
-						<Robot pose={robot.pose} label="Robot" />
+						<LiveRobot pose={robot.pose} label="Robot" />
 					{:else}
 						<BoardMessage>
-							{robot.streaming ? 'No position from the robot yet' : 'Waiting for telemetry…'}
+							{robot.streaming ? 'No position yet' : 'Waiting for telemetry…'}
 						</BoardMessage>
 					{/if}
 				{/if}
@@ -73,6 +85,8 @@
 			{#snippet actions()}
 				{#if settings.mode === 'live'}
 					<LogFilters />
+				{:else if settings.mode === 'calibration'}
+					<CalibrationTabs />
 				{/if}
 			{/snippet}
 

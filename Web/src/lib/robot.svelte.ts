@@ -1,10 +1,31 @@
 import { untrack } from 'svelte';
-import { CENTER, type Pose } from './autonomous';
+import { CENTER, type Piece, type Pose } from './autonomous';
 
 export const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
 export type LogEntry = { id: number; time: number; level: LogLevel; tag: string; message: string };
+
+/** Flywheel telemetry for one launcher, broadcast by `Core.java`. */
+export type LauncherTelemetry = {
+	target: number;
+	velocity: number;
+	enabled: boolean;
+};
+
+export type LauncherPiece = Piece;
+
+function telemetry(value: unknown): LauncherTelemetry {
+	const item = value as Record<string, unknown> | null | undefined;
+	const number = (key: string) =>
+		typeof item?.[key] === 'number' && Number.isFinite(item[key]) ? item[key] : 0;
+
+	return {
+		target: number('target'),
+		velocity: number('velocity'),
+		enabled: item?.enabled === true
+	};
+}
 
 /** `connecting` until the first health check answers. */
 export type Health = 'connecting' | 'healthy' | 'unhealthy' | 'offline';
@@ -20,6 +41,11 @@ class RobotConnection {
 	/** Whether the telemetry WebSocket is open. */
 	streaming = $state(false);
 	pose = $state<Pose>({ x: CENTER, y: CENTER, rotation: 0 });
+	/** Live flywheel telemetry for both launchers; zero until the robot reports. */
+	launcher = $state<Record<LauncherPiece, LauncherTelemetry>>({
+		pollen: { target: 0, velocity: 0, enabled: false },
+		nectar: { target: 0, velocity: 0, enabled: false }
+	});
 	/** False until a valid position arrives, and while Coordination reports no position (-1). */
 	hasPose = $state(false);
 	logs = $state<LogEntry[]>([]);
@@ -124,6 +150,15 @@ class RobotConnection {
 				this.hasPose = valid;
 				if (valid) this.pose = { x, y, rotation };
 			}
+
+			if (message.type === 'launcher') {
+				const payload = JSON.parse(message.payload);
+
+				this.launcher = {
+					pollen: telemetry(payload?.pollen),
+					nectar: telemetry(payload?.nectar)
+				};
+			}
 		} catch (error) {
 			console.warn('Ignoring malformed dashboard message', data, error);
 		}
@@ -131,3 +166,16 @@ class RobotConnection {
 }
 
 export const robot = new RobotConnection();
+
+/** Plain-text log lines, e.g. for saving to a file: `12:00:01.250 INFO  [Tag] message`. */
+export function formatLogs(logs: LogEntry[]): string {
+	return logs
+		.map((log) => {
+			const time = new Date(log.time);
+			const clock = time.toLocaleTimeString([], { hour12: false });
+			const ms = String(time.getMilliseconds()).padStart(3, '0');
+			const tag = log.tag ? `[${log.tag}] ` : '';
+			return `${clock}.${ms} ${log.level.toUpperCase().padEnd(5)} ${tag}${log.message}`;
+		})
+		.join('\n');
+}

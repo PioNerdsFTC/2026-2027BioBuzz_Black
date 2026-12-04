@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
-	export type ButtonSize = 'sm' | 'md' | 'lg';
+	export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 </script>
 
 <script lang="ts">
@@ -32,6 +32,7 @@
 
 	// Icon-only buttons are square
 	const sizes: Record<ButtonSize, [string, string]> = {
+		xs: ['h-6 gap-1 px-1.5 text-xs', 'h-6 w-6'],
 		sm: ['h-7 gap-1.5 px-2 text-xs', 'h-7 w-7'],
 		md: ['h-8 gap-2 px-3 text-sm', 'h-8 w-8'],
 		lg: ['h-10 gap-2 px-4', 'h-10 w-10']
@@ -45,7 +46,7 @@
 	{...rest}
 >
 	{#if icon}
-		<Icon name={icon} size={size === 'sm' ? 13 : 15} />
+		<Icon name={icon} size={size === 'xs' || size === 'sm' ? 13 : 15} />
 	{/if}
 	{@render children?.()}
 </button>

@@ -1,6 +1,8 @@
 <script lang="ts">
+	import FlywheelReadout from './FlywheelReadout.svelte';
 	import PoseReadout from './PoseReadout.svelte';
 	import ConfirmButton from '$lib/components/ui/ConfirmButton.svelte';
+	import StatusText from '$lib/components/ui/StatusText.svelte';
 	import { headingToCenter } from '$lib/autonomous';
 	import { editor } from '$lib/editor.svelte';
 	import { robot } from '$lib/robot.svelte';
@@ -20,23 +22,21 @@
 		busy = true;
 		await status.run(async () => {
 			await robot.setPose(start);
-			return 'Robot moved to start';
+			return 'Position set to autonomous start';
 		});
 		busy = false;
 	}
 </script>
 
-<div class="flex h-12 shrink-0 items-center gap-4 border-b border-primary-500/30 px-4">
+<div class="flex h-12 shrink-0 items-center gap-5 border-b border-primary-500/30 px-4">
 	<PoseReadout pose={robot.hasPose ? robot.pose : null} />
 
-	<p
-		class="ml-auto truncate text-xs {status.current?.type === 'error'
-			? 'text-red-400'
-			: 'text-accent-300'}"
-		role="status"
-	>
-		{status.current?.msg}
-	</p>
+	<div class="flex gap-4">
+		<FlywheelReadout piece="pollen" telemetry={robot.launcher.pollen} />
+		<FlywheelReadout piece="nectar" telemetry={robot.launcher.nectar} />
+	</div>
+
+	<StatusText {status} class="ml-auto" />
 
 	<!-- Hovering or arming shows the start footprint on the field before committing -->
 	<div
@@ -47,12 +47,12 @@
 		<ConfirmButton
 			size="sm"
 			icon="crosshair"
-			confirm="Overwrite robot position?"
+			confirm="Overwrite position?"
 			disabled={busy}
-			title="Set the robot's position to the autonomous start"
+			title="Tell the robot it is at the autonomous start (dashed outline)"
 			onconfirm={reset}
 		>
-			Reset to auto start
+			Set to start
 		</ConfirmButton>
 	</div>
 </div>

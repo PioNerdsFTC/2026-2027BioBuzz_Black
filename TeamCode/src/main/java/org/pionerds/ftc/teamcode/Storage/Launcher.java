@@ -25,7 +25,7 @@ public class Launcher {
     private static double HOOD_DEGREES = 68.0;
 
     private static final double LAUNCH_VELOCITY_STEP = 50.0;
-    private static final double MAX_LAUNCH_VELOCITY = 3000.0;
+    public static final double MAX_LAUNCH_VELOCITY = 3000.0;
 
     private double[] launcherOffsetFromCamera = new double[2];
     private double hiveHeightMeters = 1.4605;
@@ -174,6 +174,13 @@ public class Launcher {
 
     public double getLaunchVelocity() {
         return overrideLaunchSpeed;
+    }
+
+    /** The motor's measured velocity, in encoder ticks per second. */
+    public double getMeasuredVelocity() {
+        if (launchMotor == null) return 0;
+
+        return launchMotor.getVelocity();
     }
 
     private void setOverrideLaunchSpeed(double speed) {

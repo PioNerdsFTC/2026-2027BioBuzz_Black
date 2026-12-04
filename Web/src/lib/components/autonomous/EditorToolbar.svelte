@@ -1,6 +1,10 @@
 <script lang="ts">
-	import Icon, { type IconName } from '$lib/components/Icon.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
 	import ConfirmButton from '$lib/components/ui/ConfirmButton.svelte';
+	import Menu from '$lib/components/ui/Menu.svelte';
+	import MenuDivider from '$lib/components/ui/MenuDivider.svelte';
+	import MenuItem from '$lib/components/ui/MenuItem.svelte';
+	import StatusText from '$lib/components/ui/StatusText.svelte';
 	import { fetchProgram, parseProgram, uploadProgram } from '$lib/autonomous';
 	import { editor } from '$lib/editor.svelte';
 	import { download, pickFile } from '$lib/files';
@@ -48,57 +52,42 @@
 		});
 </script>
 
-{#snippet tool(icon: IconName, arrow: IconName, label: string, onclick: () => void)}
-	<button
-		class="flex h-8 items-center gap-0.5 rounded-sm px-2 text-text-500 hover:bg-accent-500/15 hover:text-text-200 disabled:opacity-40"
-		disabled={busy}
-		aria-label={label}
-		title={label}
-		{onclick}
-	>
-		<Icon name={icon} />
-		<Icon name={arrow} size={12} />
-	</button>
-{/snippet}
+<div class="flex items-center gap-2">
+	<StatusText {status} class="flex-1" />
 
-<div class="flex items-center gap-1">
-	<div class="flex gap-1" role="radiogroup" aria-label="Alliance">
-		{#each ['red', 'blue'] as const as value}
-			<button
-				role="radio"
-				aria-checked={editor.alliance === value}
-				aria-label="{value} alliance"
-				title="{value} alliance · resets the start position"
-				class="h-6 w-6 rounded-sm border-2 transition
-					{value === 'red' ? 'bg-red-500' : 'bg-blue-500'}
-					{editor.alliance === value ? 'border-text-100' : 'border-transparent opacity-35 hover:opacity-70'}"
-				onclick={() => editor.setAlliance(value)}
-			></button>
-		{/each}
-	</div>
-
-	<p
-		class="min-w-0 flex-1 truncate px-3 text-xs transition-opacity
-			{status.current ? 'opacity-100' : 'opacity-0'}
-			{status.current?.type === 'error' ? 'text-red-400' : 'text-accent-300'}"
-		role="status"
-		title={status.current?.msg}
-	>
-		{status.current?.msg}
-	</p>
-
-	{@render tool('bot', 'down', 'Load from robot', load)}
-	{@render tool('bot', 'up', 'Upload to robot', upload)}
-	<span class="mx-1 h-5 w-px bg-primary-500/40"></span>
-	{@render tool('file', 'down', 'Export file', exportFile)}
-	{@render tool('file', 'up', 'Import file', importFile)}
-	<span class="mx-1 h-5 w-px bg-primary-500/40"></span>
+	<!-- Both replace one side with the other, so name the direction -->
 	<ConfirmButton
-		variant="ghost"
-		icon="trash"
-		confirm="Clear path?"
-		aria-label="Clear path"
-		title="Clear path"
-		onconfirm={() => editor.clear()}
-	/>
+		size="sm"
+		icon="download"
+		confirm="Replace this path?"
+		disabled={busy}
+		title="Replace this path with the one saved on the robot"
+		onconfirm={load}
+	>
+		Load from robot
+	</ConfirmButton>
+	<Button
+		size="sm"
+		variant="primary"
+		icon="upload"
+		disabled={busy}
+		title="Save this path to the robot"
+		onclick={upload}
+	>
+		Upload
+	</Button>
+
+	<Menu label="Path file actions">
+		<MenuItem icon="download" onclick={exportFile}>Export .json</MenuItem>
+		<MenuItem icon="upload" disabled={busy} onclick={importFile}>Import .json…</MenuItem>
+		<MenuDivider />
+		<MenuItem
+			icon="trash"
+			confirm="Clear every waypoint?"
+			disabled={editor.program.waypoints.length === 0 && editor.program.startActions.length === 0}
+			onclick={() => editor.clear()}
+		>
+			Clear path
+		</MenuItem>
+	</Menu>
 </div>
