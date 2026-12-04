@@ -62,7 +62,7 @@ public final class OpModeController {
     public static void init(String name) throws ControllerException {
         OpModeManagerImpl opModeManager = requireManager();
 
-        if (name == null || name.isBlank()) {
+        if (name == null || name.isEmpty()) {
             throw new ControllerException("Choose an OpMode to initialize");
         }
 
