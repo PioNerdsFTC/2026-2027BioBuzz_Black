@@ -13,7 +13,10 @@ public class OdometryAimbot {
 
 
     private static void fetchData(){
-        distance = Coordination.retrieveClosestCellDistance();
+        double[] hivePos = Coordination.retrieveClosestHive();
+
+        distance = Math.sqrt( Math.pow(hivePos[0],2) + Math.pow(hivePos[1],2) );
+        turretAngle = Math.atan2( hivePos[1], hivePos[0] );
     }
 
     private static double calculateWithRegression(double x){
