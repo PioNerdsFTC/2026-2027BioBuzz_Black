@@ -8,6 +8,7 @@ public class PIDController {
     public double kS;
 
     public double maxOutput = 1.0;
+    public double minOutput = 0;
     public double integralLimit = 0.25;
     public double integralZone = Double.POSITIVE_INFINITY;
     public double deadzone = 0;
@@ -78,6 +79,13 @@ public class PIDController {
         boolean growing = Math.abs(output) > Math.abs(lastOutput) || Math.signum(output) != Math.signum(lastOutput);
         if (growing && Math.abs(output - lastOutput) > maxStep) {
             output = lastOutput + Math.signum(output - lastOutput) * maxStep;
+        }
+
+        // Bottom out at minOutput while there is still error, so static friction and internal
+        // resistance never leave the mechanism stalled short of the target.
+        double floor = Math.min(Math.abs(minOutput), maxOutput);
+        if (output != 0 && Math.abs(output) < floor) {
+            output = Math.signum(output) * floor;
         }
 
         lastOutput = output;

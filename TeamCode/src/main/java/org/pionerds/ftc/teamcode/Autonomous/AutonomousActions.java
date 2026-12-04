@@ -151,6 +151,7 @@ public class AutonomousActions {
 
     static {
         translationPid.maxOutput = 0.8;
+        translationPid.minOutput = 0.5;      // overcome static friction / internal resistance
         translationPid.maxRatePerSec = 1.6;   // 0 -> 0.8 power in 0.5 s
         translationPid.integralZone = 10;     // cm; only trims out the last bit of error
         translationPid.integralLimit = 0.1;
