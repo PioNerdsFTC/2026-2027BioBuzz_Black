@@ -1,15 +1,15 @@
 <script lang="ts">
-	import Icon, { type IconName } from '$lib/components/Icon.svelte';
-	import { DIRECTION_LABELS, type Direction } from '$lib/calibration';
+	import Icon from '$lib/components/Icon.svelte';
+	import { DIRECTION_ARROWS, DIRECTION_LABELS, type Direction } from '$lib/calibration';
 
 	let { value = $bindable(), disabled }: { value: Direction; disabled?: boolean } = $props();
 
 	/** Laid out as on the field: the robot faces 0 rad, towards the blue wall (right). */
-	const CELLS: { direction: Direction; icon: IconName; area: string }[] = [
-		{ direction: 'left', icon: 'up', area: 'col-start-2 row-start-1' },
-		{ direction: 'backward', icon: 'left', area: 'col-start-1 row-start-2' },
-		{ direction: 'forward', icon: 'right', area: 'col-start-3 row-start-2' },
-		{ direction: 'right', icon: 'down', area: 'col-start-2 row-start-3' }
+	const CELLS: { direction: Direction; area: string }[] = [
+		{ direction: 'left', area: 'col-start-2 row-start-1' },
+		{ direction: 'backward', area: 'col-start-1 row-start-2' },
+		{ direction: 'forward', area: 'col-start-3 row-start-2' },
+		{ direction: 'right', area: 'col-start-2 row-start-3' }
 	];
 </script>
 
@@ -32,7 +32,7 @@
 				: 'border-primary-500/30 text-text-500 hover:border-accent-400/70 hover:bg-accent-500/10'}"
 			onclick={() => (value = cell.direction)}
 		>
-			<Icon name={cell.icon} size={18} />
+			<Icon name={DIRECTION_ARROWS[cell.direction]} size={18} />
 		</button>
 	{/each}
 

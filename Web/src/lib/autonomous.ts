@@ -161,6 +161,32 @@ export function emptyProgram(alliance: Alliance = 'red'): Program {
 	};
 }
 
+/**
+ * The same program for the other alliance. The field is symmetric under a half turn about its
+ * centre (alliance areas, LOADING ZONES and GARDENS all swap), so every point and heading rotates
+ * by 180°.
+ */
+export function mirrorProgram(program: Program): Program {
+	const flip = (value: number) => round(FIELD_CM - value, 2);
+	const turn = (rotation?: number) =>
+		rotation === undefined ? undefined : normalizeAngle(rotation + Math.PI);
+
+	return {
+		...program,
+		start: {
+			x: clampStart(flip(program.start.x)),
+			y: clampStart(flip(program.start.y)),
+			rotation: turn(program.start.rotation)
+		},
+		waypoints: program.waypoints.map((point) => ({
+			...point,
+			x: flip(point.x),
+			y: flip(point.y),
+			rotation: turn(point.rotation)
+		}))
+	};
+}
+
 export function describeAction(action: Action): string {
 	switch (action.type) {
 		case 'shoot':

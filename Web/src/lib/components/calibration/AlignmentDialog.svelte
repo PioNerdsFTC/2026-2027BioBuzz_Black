@@ -5,9 +5,9 @@
 	import Dialog from '$lib/components/ui/Dialog.svelte';
 	import { normalizeAngle } from '$lib/autonomous';
 	import { calibrator } from '$lib/calibrator.svelte';
-	import { DIRECTION_LABELS } from '$lib/calibration';
+	import { DIRECTION_ARROWS, DIRECTION_LABELS } from '$lib/calibration';
 	import { robot } from '$lib/robot.svelte';
-	import { degrees, settings } from '$lib/settings.svelte';
+	import { degrees } from '$lib/settings.svelte';
 
 	/** Within a degree of 0 rad counts as aligned. */
 	const TOLERANCE = Math.PI / 180;
@@ -16,7 +16,7 @@
 	const aligned = $derived(Math.abs(rotation) <= TOLERANCE);
 </script>
 
-<Dialog title="Align the robot to 0°" onclose={() => (calibrator.aligning = false)}>
+<Dialog title="Face 0°" onclose={() => (calibrator.aligning = false)}>
 	<div class="flex flex-col items-center gap-3">
 		<HeadingDial {rotation} {aligned} />
 
@@ -37,11 +37,11 @@
 			{/if}
 		</p>
 
-		<p class="text-center text-xs text-text-600">
-			Next, push the robot {calibrator.distanceIn} in
-			{DIRECTION_LABELS[calibrator.direction].toLowerCase()}
-			({settings.length(calibrator.targetCm, 2)}
-			{settings.suffix || 'field units'}).
+		<p class="flex items-center gap-1.5 text-xs text-text-600" title="Then push the robot this far">
+			then
+			<Icon name={DIRECTION_ARROWS[calibrator.direction]} size={13} class="text-accent-300" />
+			{DIRECTION_LABELS[calibrator.direction]}
+			{calibrator.distanceIn} in
 		</p>
 	</div>
 

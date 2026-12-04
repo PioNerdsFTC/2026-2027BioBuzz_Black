@@ -1,10 +1,9 @@
 import {
 	allianceOf,
-	defaultStartRotation,
 	emptyProgram,
 	loadLocalProgram,
+	mirrorProgram,
 	DEFAULT_TOLERANCE,
-	START_POSITIONS,
 	type Alliance,
 	type Program,
 	type Selection
@@ -32,11 +31,12 @@ class AutonomousEditor {
 		this.replace(emptyProgram(this.alliance));
 	}
 
+	/** Switches sides, carrying the whole path across to the other alliance's half. */
 	setAlliance(alliance: Alliance) {
 		if (alliance === this.alliance) return;
 
+		this.program = mirrorProgram($state.snapshot(this.program));
 		this.alliance = alliance;
-		this.program.start = { ...START_POSITIONS[alliance], rotation: defaultStartRotation(alliance) };
 	}
 
 	toggle(selection: Selection) {

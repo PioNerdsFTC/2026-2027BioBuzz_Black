@@ -118,14 +118,6 @@
 			class="fill-pink-400/30 stroke-pink-400"
 			stroke-width={0.4 * S}
 		/>
-		<text
-			x={flower.x}
-			y={flower.y}
-			text-anchor="middle"
-			dominant-baseline="central"
-			class="fill-pink-300"
-			font-size={2.2 * S}>✿</text
-		>
 	{/each}
 
 	<!-- HIVE structure -->

@@ -18,6 +18,18 @@ import {
 import { robot } from './robot.svelte';
 import { StatusMessage } from './status.svelte';
 
+export type CalibrationKind = 'odometer' | 'launcher';
+
+const CALIBRATION_KIND_KEY = 'calibration-kind';
+
+function storedKind(): CalibrationKind {
+	try {
+		return localStorage.getItem(CALIBRATION_KIND_KEY) === 'launcher' ? 'launcher' : 'odometer';
+	} catch {
+		return 'odometer';
+	}
+}
+
 export type ActiveRun = {
 	source: CalibrationSource;
 	direction: Direction;
@@ -38,6 +50,7 @@ export const MAX_DISTANCE_IN = round(MAX_CUSTOM_DISTANCE_CM / INCH, 1);
  */
 class Calibrator {
 	data = $state(loadCalibration());
+	#kind = $state<CalibrationKind>(storedKind());
 	direction = $state<Direction>('forward');
 	distanceIn = $state(24);
 	/** The heading alignment dialog is open, waiting to start a run. */
@@ -45,6 +58,19 @@ class Calibrator {
 	active = $state<ActiveRun | null>(null);
 	importPreview = $state<ImportPreview | null>(null);
 	status = new StatusMessage();
+
+	get kind(): CalibrationKind {
+		return this.#kind;
+	}
+
+	set kind(value: CalibrationKind) {
+		this.#kind = value;
+		try {
+			localStorage.setItem(CALIBRATION_KIND_KEY, value);
+		} catch {
+			// Storage can be unavailable; the choice still applies for this session.
+		}
+	}
 
 	sessions = $derived(sessionNames(this.data.rows, this.data.session));
 	rows = $derived(

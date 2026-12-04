@@ -1,6 +1,9 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
 	import NumberField from '$lib/components/ui/NumberField.svelte';
+	import RowControls from '$lib/components/ui/RowControls.svelte';
+	import Stepper from '$lib/components/ui/Stepper.svelte';
 	import Segmented from '$lib/components/ui/Segmented.svelte';
 	import {
 		clamp,
@@ -15,6 +18,7 @@
 		type ActionType,
 		type Piece
 	} from '$lib/autonomous';
+	import { PIECE_DOTS } from '$lib/launcher';
 
 	let { actions = $bindable() }: { actions: Action[] } = $props();
 
@@ -24,11 +28,6 @@
 		{ value: 'pollen', label: 'Pollen' },
 		{ value: 'nectar', label: 'Nectar' }
 	];
-	const dots: Record<Piece, string> = { pollen: 'bg-yellow-300', nectar: 'bg-orange-400' };
-
-	const iconButton =
-		'grid h-6 w-6 place-items-center rounded-sm text-text-600 hover:bg-accent-500/15 hover:text-text-200 disabled:pointer-events-none disabled:opacity-0';
-	const stepButton = 'h-full px-2 text-text-500 hover:text-text-100 disabled:opacity-30';
 
 	function move(index: number, offset: number) {
 		const target = index + offset;
@@ -62,27 +61,17 @@
 			</span>
 
 			{#if action.type === 'shoot' || action.type === 'aimbot'}
-				<span class="flex h-7 items-center rounded-sm bg-background-900">
-					<button
-						class={stepButton}
-						aria-label="Fewer"
-						disabled={action.count <= 1}
-						onclick={() => action.count--}>−</button
-					>
-					<span class="w-4 text-center text-text-100 tabular-nums" aria-label="Count"
-						>{action.count}</span
-					>
-					<button
-						class={stepButton}
-						aria-label="More"
-						disabled={action.count >= MAX_SHOTS}
-						onclick={() => action.count++}>+</button
-					>
-				</span>
+				<Stepper
+					value={action.count}
+					label="count"
+					min={1}
+					max={MAX_SHOTS}
+					onchange={(count) => (action.count = clamp(count, 1, MAX_SHOTS))}
+				/>
 
 				<Segmented options={pieces} bind:value={action.piece} label="Piece" size="sm">
 					{#snippet option(piece)}
-						<span class="h-2 w-2 rounded-full {dots[piece.value]}"></span>
+						<span class="h-2 w-2 rounded-full {PIECE_DOTS[piece.value]}"></span>
 						{piece.label}
 					{/snippet}
 				</Segmented>
@@ -126,43 +115,29 @@
 				{@render seconds(action)}
 			{/if}
 
-			<span class="ml-auto flex opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
-				<button
-					class={iconButton}
-					aria-label="Move up"
-					disabled={i === 0}
-					onclick={() => move(i, -1)}
-				>
-					<Icon name="chevronUp" size={14} />
-				</button>
-				<button
-					class={iconButton}
-					aria-label="Move down"
-					disabled={i === actions.length - 1}
-					onclick={() => move(i, 1)}
-				>
-					<Icon name="chevronDown" size={14} />
-				</button>
-				<button
-					class="{iconButton} hover:text-red-400"
-					aria-label="Remove {describeAction(action)}"
-					onclick={() => actions.splice(i, 1)}
-				>
-					<Icon name="x" size={14} />
-				</button>
+			<span class="ml-auto">
+				<RowControls
+					index={i}
+					count={actions.length}
+					label={describeAction(action)}
+					onmove={(offset) => move(i, offset)}
+					onremove={() => actions.splice(i, 1)}
+				/>
 			</span>
 		</div>
 	{/each}
 
 	<div class="mt-1 flex gap-1">
 		{#each Object.keys(ACTION_LABELS) as ActionType[] as type}
-			<button
-				class="flex h-7 items-center gap-1.5 rounded-sm border border-dashed border-accent-500/40 px-2 text-xs text-text-500 hover:border-accent-400 hover:text-text-200"
+			<Button
+				size="sm"
+				icon={ACTION_ICONS[type]}
+				class="border-dashed"
+				title="Add a {ACTION_LABELS[type].toLowerCase()} action"
 				onclick={() => actions.push(defaultAction(type, actions.at(-1)))}
 			>
-				<Icon name="plus" size={12} />
 				{ACTION_LABELS[type]}
-			</button>
+			</Button>
 		{/each}
 	</div>
 </div>

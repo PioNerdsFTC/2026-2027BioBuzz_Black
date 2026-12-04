@@ -94,7 +94,7 @@ public class Coordination {
                 logIteration++;
 
                 if (logIteration >= 20) {
-                    Logger.log("X: " + x + ", Y: " + y + ", R: " +  rotation);
+                    Logger.debug("X: " + x + ", Y: " + y + ", R: " +  rotation);
                     logIteration = 0;
                 }
             }
