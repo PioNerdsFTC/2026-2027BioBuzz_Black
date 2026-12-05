@@ -47,31 +47,31 @@ public class AutonomousActions {
     }
 
 
-    public static void launchNectar() {
-        if(!Environment.Capabilities.launchers) return;
-        // Enable the nectar launcher
-        launcherNectar.enableLauncher();
+//    public static void launchNectar() {
+//        if(!Environment.Capabilities.launchers) return;
+//        // Enable the nectar launcher
+//        launcherNectar.enableLauncher();
+//
+//        // Enable the feeding servo for the nectar launcher
+//        Storage.enableNectarServo();
+//    }
 
-        // Enable the feeding servo for the nectar launcher
-        Storage.enableNectarServo();
-    }
 
+//    public static void launchNectar(double speed){
+//        if(!Environment.Capabilities.launchers) return;
+//        // Enable the nectar launcher
+//        launcherNectar.enableLauncher(speed);
+//
+//        // Enable the feeding servo for the nectar launcher
+//        Storage.enableNectarServo();
+//    }
 
-    public static void launchNectar(double speed){
-        if(!Environment.Capabilities.launchers) return;
-        // Enable the nectar launcher
-        launcherNectar.enableLauncher(speed);
-
-        // Enable the feeding servo for the nectar launcher
-        Storage.enableNectarServo();
-    }
-
-    /** Run the nectar launcher open-loop at a fixed power (autonomous aimbot). */
-    public static void launchNectarPower(double power){
-        if(!Environment.Capabilities.launchers) return;
-        launcherNectar.enableLauncherPower(power);
-        Storage.enableNectarServo();
-    }
+//    /** Run the nectar launcher open-loop at a fixed power (autonomous aimbot). */
+//    public static void launchNectarPower(double power){
+//        if(!Environment.Capabilities.launchers) return;
+//        launcherNectar.enableLauncherPower(power);
+//        Storage.enableNectarServo();
+//    }
 
     public static void stopLaunchingNectar(){
         if(!Environment.Capabilities.launchers) return;
@@ -79,7 +79,7 @@ public class AutonomousActions {
         launcherNectar.disableLauncher();
 
         // Disable the feeding servo for the nectar launcher
-        Storage.disableNectarServo();
+        Storage.disableTransfer();
     }
 
     public static void launchPollen() {
@@ -88,7 +88,7 @@ public class AutonomousActions {
         launcherPollen.enableLauncher();
 
         // Enable the feeding servo for the nectar launcher
-        Storage.enablePollenServo();
+        Storage.enableTransfer();
     }
 
     public static void launchPollen(double speed) {
@@ -97,14 +97,14 @@ public class AutonomousActions {
         launcherPollen.enableLauncher(speed);
 
         // Enable the feeding servo for the nectar launcher
-        Storage.enablePollenServo();
+        Storage.enableTransfer();
     }
 
     /** Run the pollen launcher open-loop at a fixed power (autonomous aimbot). */
     public static void launchPollenPower(double power) {
         if(!Environment.Capabilities.launchers) return;
         launcherPollen.enableLauncherPower(power);
-        Storage.enablePollenServo();
+        Storage.enableTransfer();
     }
 
     public static void stopLaunchingPollen() {
@@ -113,7 +113,7 @@ public class AutonomousActions {
         launcherPollen.disableLauncher();
 
         // Disable the feeding servo for the nectar launcher
-        Storage.disablePollenServo();
+        Storage.disableTransfer();
     }
 
     private static double delayStart = 0.00;

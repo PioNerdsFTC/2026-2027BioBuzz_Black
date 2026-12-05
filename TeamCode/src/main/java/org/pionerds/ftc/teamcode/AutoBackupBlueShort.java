@@ -64,78 +64,77 @@ public class AutoBackupBlueShort extends LinearOpMode {
             driveFor(1000);
 
             // Move pollen up
-            Storage.enablePollenServo();
+            Storage.enableTransfer();
             Storage.enableIntake();
             driveFor(1000);
 
             // Pause launching
-            Storage.disablePollenServo();
+            Storage.disableTransfer();
             Storage.disableIntake();
             driveFor(1000);
 
             // Move pollen up
-            Storage.enablePollenServo();
+            Storage.enableTransfer();
             Storage.enableIntake();
             driveFor(1000);
 
             // Pause launching
-            Storage.disablePollenServo();
+            Storage.disableTransfer();
             Storage.disableIntake();
             driveFor(1000);
 
             // Move pollen up
-            Storage.enablePollenServo();
+            Storage.enableTransfer();
             Storage.enableIntake();
             driveFor(1000);
 
             // Pause launching
-            Storage.disablePollenServo();
+            Storage.disableTransfer();
             Storage.disableIntake();
             driveFor(1000);
 
             // Move pollen up
-            Storage.enablePollenServo();
+            Storage.enableTransfer();
             Storage.enableIntake();
             driveFor(1000);
 
             // Pause launching
-            Storage.disablePollenServo();
+            Storage.disableTransfer();
             Storage.disableIntake();
             driveFor(1000);
 
             // Move pollen up
-            Storage.enablePollenServo();
+            Storage.enableTransfer();
             Storage.enableIntake();
             driveFor(1000);
 
             // Pause launching
-            Storage.disablePollenServo();
+            Storage.disableTransfer();
             Storage.disableIntake();
             driveFor(1000);
 
             // Move pollen up
-            Storage.enablePollenServo();
+            Storage.enableTransfer();
             Storage.enableIntake();
             driveFor(1000);
 
             // Pause launching
-            Storage.disablePollenServo();
+            Storage.disableTransfer();
             Storage.disableIntake();
             driveFor(1000);
 
             // Move pollen up
-            Storage.enablePollenServo();
+            Storage.enableTransfer();
             Storage.enableIntake();
             driveFor(1000);
 
             // Pause launching
-            Storage.disablePollenServo();
+            Storage.disableTransfer();
             Storage.disableIntake();
             driveFor(1000);
 
             // Shut things off
             launcherPollen.disableLauncher();
-            Storage.disableNectarServo();
             driveFor(600);
 
             puppetDriver.setX(0.00);
