@@ -147,10 +147,15 @@ public class AutonomousActions {
      * Translation gains are in power per cm, heading gains in power per radian.
      */
     public static final PIDController translationPid = new PIDController(0.025, 0.002, 0.003, 0.06);
-    public static final PIDController headingPid = new PIDController(1.0, 0.05, 0.06, 0.06);
+    // Heading gains (P, I, D, static-friction feed-forward). kD is the anti-overshoot knob:
+    // raise it to calm the swing; lower kP/kI if it still circles the target.
+    public static final PIDController headingPid = new PIDController(0.8, 0.02, 0.22, 0.06);
 
     /** Minimum translation power needed to break static friction / internal resistance. */
     private static final double TRANSLATION_BREAKAWAY_POWER = 0.2;
+
+    /** Minimum heading power needed to break rotational static friction. */
+    private static final double HEADING_BREAKAWAY_POWER = 0.12;
 
     static {
         translationPid.maxOutput = 0.8;
@@ -160,9 +165,10 @@ public class AutonomousActions {
         translationPid.integralLimit = 0.1;
 
         headingPid.maxOutput = 0.6;
+        headingPid.minOutput = HEADING_BREAKAWAY_POWER;
         headingPid.maxRatePerSec = 2.0;
-        headingPid.integralZone = Math.toRadians(15);
-        headingPid.integralLimit = 0.1;
+        headingPid.integralZone = Math.toRadians(10);
+        headingPid.integralLimit = 0.05;
     }
 
     private static double lastMotionMs = Double.NaN;
