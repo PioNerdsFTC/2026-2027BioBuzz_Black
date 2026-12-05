@@ -15,6 +15,8 @@
 
 	const allianceFill = { red: 'fill-red-500', blue: 'fill-blue-500' };
 	const allianceStroke = { red: 'stroke-red-500', blue: 'stroke-blue-500' };
+	const allianceTint = { red: 'fill-red-500/15', blue: 'fill-blue-500/15' };
+	const allianceCell = { red: 'fill-red-500/30', blue: 'fill-blue-500/30' };
 
 	// Keep the original look now that the viewBox is in centimetres.
 	const S = FIELD_CM / 100;
@@ -82,30 +84,33 @@
 			d={zone.alliance === 'red'
 				? `M 0 ${zone.y} H ${zone.x + zone.width} V ${zone.y + zone.height} H 0`
 				: `M ${FIELD_CM} ${zone.y} H ${zone.x} V ${zone.y + zone.height} H ${FIELD_CM}`}
-			class="fill-none {allianceStroke[zone.alliance]}"
-			stroke-width={0.4 * S}
-			stroke-dasharray={`${1.5 * S} ${1 * S}`}
+			class="{allianceTint[zone.alliance]} {allianceStroke[zone.alliance]}"
+			stroke-width={0.3 * S}
+			stroke-dasharray={`${1.2 * S} ${0.8 * S}`}
+			stroke-opacity="0.7"
 		/>
 		<text
 			x={zone.x + zone.width / 2}
 			y={zone.y + zone.height / 2}
 			text-anchor="middle"
-			dominant-baseline="middle"
-			transform="rotate(-90 {zone.x + zone.width / 2} {zone.y + zone.height / 2})"
-			class={allianceFill[zone.alliance]}
-			font-size={2 * S}>loading</text
+			dominant-baseline="central"
+			transform="rotate({zone.alliance === 'red' ? -90 : 90} {zone.x + zone.width / 2} {zone.y +
+				zone.height / 2})"
+			class="{allianceFill[zone.alliance]} opacity-70"
+			font-size={1.6 * S}>loading</text
 		>
 	{/each}
 
-	<!-- GARDENS -->
+	<!-- GARDENS: tape strips on the wall, labelled past the open end (nudged in from the wall) so the start pose doesn't cover it -->
 	{#each GARDENS as garden}
-		<rect {...box(garden)} class="{allianceFill[garden.alliance]} opacity-60" />
+		<rect {...box(garden)} class={allianceFill[garden.alliance]} opacity="0.75" />
 		<text
-			x={garden.x + garden.width / 2}
-			y={garden.alliance === 'blue' ? garden.y + garden.height + 2.4 * S : garden.y - 1 * S}
-			text-anchor="middle"
-			class={allianceFill[garden.alliance]}
-			font-size={2 * S}>garden</text
+			x={garden.alliance === 'red' ? garden.x + garden.width + 1 * S : garden.x - 1 * S}
+			y={garden.alliance === 'red' ? FIELD_CM - 1.1 * S : 1.1 * S}
+			text-anchor={garden.alliance === 'red' ? 'start' : 'end'}
+			dominant-baseline="central"
+			class="{allianceFill[garden.alliance]} opacity-70"
+			font-size={1.6 * S}>garden</text
 		>
 	{/each}
 
@@ -115,36 +120,36 @@
 			cx={flower.x}
 			cy={flower.y}
 			r={FLOWER_RADIUS}
-			class="fill-pink-400/30 stroke-pink-400"
-			stroke-width={0.4 * S}
-		/>
+			class="fill-pink-400/15 stroke-pink-400/80"
+			stroke-width={0.3 * S}
+		>
+			<title>FLOWER ({flower.wall} wall)</title>
+		</circle>
+		<circle cx={flower.x} cy={flower.y} r={0.5 * S} class="fill-pink-400/80" />
 	{/each}
 
-	<!-- HIVE structure -->
-	<rect
-		{...box(HIVE_FRAME)}
-		class="fill-amber-900/20 stroke-amber-500/70"
-		stroke-width={0.4 * S}
-		rx={0.8 * S}
-	/>
-	<text
-		x={FIELD_CM / 2}
-		y={HIVE_FRAME.y + HIVE_FRAME.height / 2}
-		text-anchor="middle"
-		dominant-baseline="central"
-		class="fill-amber-400/80"
-		font-size={2.4 * S}>HIVE</text
-	>
-
+	<!--
+		HIVE: the frame and CELLS read as one piece with a single outline. Every part is stroked first,
+		then every fill is painted over it, which hides the inner half of each stroke and every border
+		that falls inside another part, leaving only the outer edge. The fills also hide the grid.
+	-->
+	<rect {...box(HIVE_FRAME)} class="stroke-amber-500/60" stroke-width={0.8 * S} rx={0.6 * S} />
 	{#each CELLS as cell}
 		<rect
 			{...box(cell)}
-			class="{allianceStroke[cell.alliance]} {cell.alliance === 'red'
-				? 'fill-red-500/15'
-				: 'fill-blue-500/15'}"
-			stroke-width={0.4 * S}
-			rx={0.5 * S}
-		>
+			class={allianceStroke[cell.alliance]}
+			stroke-width={0.8 * S}
+			stroke-opacity="0.8"
+			rx={0.6 * S}
+		/>
+	{/each}
+
+	<rect {...box(HIVE_FRAME)} class="fill-background-950" rx={0.6 * S} />
+	<rect {...box(HIVE_FRAME)} class="fill-amber-500/15" rx={0.6 * S} />
+	<!-- Blank each CELL before tinting it so the frame's fill doesn't show through -->
+	{#each CELLS as cell}
+		<rect {...box(cell)} class="fill-background-950" rx={0.6 * S} />
+		<rect {...box(cell)} class={allianceCell[cell.alliance]} rx={0.6 * S}>
 			<title>{cell.alliance} {cell.side} cell · AprilTags {cell.aprilTags.join(', ')}</title>
 		</rect>
 	{/each}

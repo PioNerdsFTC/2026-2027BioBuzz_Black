@@ -42,32 +42,37 @@ export type Cell = Rect & {
 };
 
 /**
- * Top-down footprint of each staged CELL (CAD bounding box, +/-0.1 in.). Each CELL tilts about its
- * HIVE pivot: red audience and blue far tilt up, red far and blue audience tilt down. Openings are
- * 20 in. wide x 14 in. tall x 12 in. deep (section 9.6.2, Figure 9-11); the AprilTags sit on the
- * CELL bottom, 4 per cluster.
+ * Top-down footprint of each CELL, drawn extended (tilted fully away from its HIVE pivot), which is
+ * the larger of the two staged footprints in the CAD (+/-0.1 in.): 21.1 in. wide, 22.35 in. deep,
+ * starting 2.72 in. from the field's center line. Openings are 20 in. wide x 14 in. tall x 12 in.
+ * deep (section 9.6.2, Figure 9-11); the AprilTags sit on the CELL bottom, 4 per cluster.
  */
+const CELL_NEAR = 2.72;
+const CELL_FAR = 25.07;
+const RED_CELL_X = [-23.27, -2.21] as const;
+const BLUE_CELL_X = [2.16, 23.35] as const;
+
 export const CELLS: Cell[] = [
 	{
-		...fromCenter(-23.27, -2.21, -25.07, -2.72),
+		...fromCenter(...RED_CELL_X, -CELL_FAR, -CELL_NEAR),
 		alliance: 'red',
 		side: 'far',
 		aprilTags: [30, 31, 32, 33]
 	},
 	{
-		...fromCenter(-23.27, -2.21, 1.67, 20.06),
+		...fromCenter(...RED_CELL_X, CELL_NEAR, CELL_FAR),
 		alliance: 'red',
 		side: 'audience',
 		aprilTags: [34, 35, 36, 37]
 	},
 	{
-		...fromCenter(2.16, 23.35, 2.72, 25.07),
+		...fromCenter(...BLUE_CELL_X, CELL_NEAR, CELL_FAR),
 		alliance: 'blue',
 		side: 'audience',
 		aprilTags: [38, 39, 40, 41]
 	},
 	{
-		...fromCenter(2.16, 23.35, -20.06, -1.67),
+		...fromCenter(...BLUE_CELL_X, -CELL_FAR, -CELL_NEAR),
 		alliance: 'blue',
 		side: 'far',
 		aprilTags: [42, 43, 44, 45]
