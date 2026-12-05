@@ -1,5 +1,6 @@
 package org.pionerds.ftc.teamcode.Coordination;
 
+import org.pionerds.ftc.teamcode.Autonomous.Autonomous;
 import org.pionerds.ftc.teamcode.Environment;
 import org.pionerds.ftc.teamcode.Hardware.Hardware;
 import org.pionerds.ftc.teamcode.Logging.Logger;
@@ -73,6 +74,17 @@ public class Coordination {
 
             startX = Coordination.x;
             startY = Coordination.y;
+
+            // Rather than the alliance default above, start from the autonomous program's start
+            // pose, so the position is already correct before the run begins.
+            if (
+                Environment.Parameters.operatingEnvironment ==
+                Environment.Parameters.OperatingEnvironment.AUTO
+            ) {
+                double[] pose = Autonomous.getStartPose();
+
+                if (pose != null) setStart(pose[0], pose[1], pose[2]);
+            }
 
             Scheduler.addTask(200, obj2 -> {
                 updateRemotes();
