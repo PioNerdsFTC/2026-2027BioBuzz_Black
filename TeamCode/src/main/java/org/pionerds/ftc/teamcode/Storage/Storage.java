@@ -63,20 +63,20 @@ public class Storage {
             toggledIntake[0] = !toggledIntake[0];
         });
 
-        Scheduler.addTask("pollen-up:down", obj -> {
+        Scheduler.addTask("transfer-up:down", obj -> {
             enableTransfer();
         });
 
-        Scheduler.addTask("pollen-up:up", obj -> {
+        Scheduler.addTask("transfer-up:up", obj -> {
             disableTransfer();
         });
 
-        Scheduler.addTask("pollen-down:down", obj -> {
+        Scheduler.addTask("transfer-down:down", obj -> {
             enableTransferReverse();
             ((_Launcher) Globals.depend("launcherPollen")).enableLauncher(-20000);
         });
 
-        Scheduler.addTask("pollen-down:up", obj -> {
+        Scheduler.addTask("transfer-down:up", obj -> {
             disableTransfer();
             ((_Launcher) Globals.depend("launcherPollen")).disableLauncher();
         });

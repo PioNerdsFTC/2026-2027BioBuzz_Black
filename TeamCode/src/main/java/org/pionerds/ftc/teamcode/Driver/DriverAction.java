@@ -12,8 +12,8 @@ public enum DriverAction {
     TURN_LEFT,
     TRIGGER_INTAKE,
     TRIGGER_EJECTION_INTAKE,
-    POLLEN_UP,
-    POLLEN_DOWN,
+    TRANSFER_UP,
+    TRANSFER_DOWN,
     LID_DOWN,
     LID_UP,
     TURN_RIGHT;

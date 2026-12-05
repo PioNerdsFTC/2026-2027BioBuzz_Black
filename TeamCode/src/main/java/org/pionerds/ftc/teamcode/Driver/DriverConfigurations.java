@@ -43,12 +43,12 @@ public class DriverConfigurations {
                     )
                     .addControl(
                             DriverInput.DPAD_UP,
-                            DriverAction.POLLEN_UP,
+                            DriverAction.TRANSFER_UP,
                             true
                     )
                     .addControl(
                             DriverInput.DPAD_DOWN,
-                            DriverAction.POLLEN_DOWN,
+                            DriverAction.TRANSFER_DOWN,
                             true
                     )
                     .addControl(
