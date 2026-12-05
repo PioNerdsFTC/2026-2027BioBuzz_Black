@@ -1,9 +1,7 @@
 package org.pionerds.ftc.teamcode.Autonomous;
 
-import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.robotcontroller.external.samples.SensorSparkFunOTOS;
 import org.pionerds.ftc.teamcode.Coordination.Coordination;
 import org.pionerds.ftc.teamcode.Driver.PuppetDriver;
 import org.pionerds.ftc.teamcode.Environment;
@@ -12,7 +10,7 @@ import org.pionerds.ftc.teamcode.Hardware.Odometer;
 import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Globals;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
-import org.pionerds.ftc.teamcode.Storage.Launcher;
+import org.pionerds.ftc.teamcode.Storage._Launcher;
 import org.pionerds.ftc.teamcode.Storage.Storage;
 
 public class AutonomousActions {
@@ -21,8 +19,8 @@ public class AutonomousActions {
     public static double launchingTimeNectar;
     public static boolean isLaunchingPollen;
     public static double launchingTimePollen;
-    public static Launcher launcherNectar;
-    public static Launcher launcherPollen;
+    public static _Launcher launcherNectar;
+    public static _Launcher launcherPollen;
 
     public static ElapsedTime elapsedTime;
 
