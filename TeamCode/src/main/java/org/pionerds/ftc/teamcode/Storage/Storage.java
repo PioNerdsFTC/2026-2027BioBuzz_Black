@@ -63,6 +63,13 @@ public class Storage {
             toggledIntake[0] = !toggledIntake[0];
         });
 
+        Scheduler.addTask("toggle-ejection-intake:down", obj -> {
+            if (toggledIntake[0]) disableIntake();
+            else enableIntakeReverse();
+
+            toggledIntake[0] = !toggledIntake[0];
+        });
+
         Scheduler.addTask("transfer-up:down", obj -> {
             enableTransfer();
         });

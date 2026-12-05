@@ -35,7 +35,11 @@ public class DriverConfigurations {
             //                    .addControl(DriverInput.RIGHT_BUMPER, DriverAction.TURN_RIGHT, true);
 
             driver2 = new Driver(Globals.depend("gamepad2"))
-                    .addControl(DriverInput.A, DriverAction.TOGGLE_INTAKE, true)
+                    .addControl(
+                            DriverInput.A,
+                            DriverAction.TOGGLE_INTAKE,
+                            true
+                    )
                     .addControl(
                             DriverInput.Y,
                             DriverAction.TRIGGER_EJECTION_INTAKE,
