@@ -34,7 +34,7 @@ import org.pionerds.ftc.teamcode.Coordination.Coordination;
 import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Globals;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
-import org.pionerds.ftc.teamcode.Storage.Launcher;
+import org.pionerds.ftc.teamcode.Storage._Launcher;
 
 public class Core {
 
@@ -114,8 +114,8 @@ public class Core {
                 !Globals.has("launcherNectar")
             ) return;
 
-            Launcher pollen = Globals.depend("launcherPollen");
-            Launcher nectar = Globals.depend("launcherNectar");
+            _Launcher pollen = Globals.depend("launcherPollen");
+            _Launcher nectar = Globals.depend("launcherNectar");
 
             Core.broadcast(
                 "launcher",
@@ -428,7 +428,7 @@ public class Core {
                     );
                 }
 
-                Launcher launcher = Globals.depend(name);
+                _Launcher launcher = Globals.depend(name);
 
                 if (json.optBoolean("stop", false)) {
                     launcher.disableLauncher();
@@ -438,7 +438,7 @@ public class Core {
                     if (
                         !Double.isFinite(speed) ||
                         speed < 0 ||
-                        speed > Launcher.MAX_LAUNCH_VELOCITY
+                        speed > _Launcher.MAX_LAUNCH_VELOCITY
                     ) {
                         return NanoHTTPD.newFixedLengthResponse(
                             NanoHTTPD.Response.Status.BAD_REQUEST,
@@ -627,7 +627,7 @@ public class Core {
         return Double.isFinite(value) ? Double.toString(value) : "null";
     }
 
-    private static String launcherJson(Launcher launcher) {
+    private static String launcherJson(_Launcher launcher) {
         return (
             "{ \"target\": " +
             jsonNumber(launcher.getLaunchVelocity()) +

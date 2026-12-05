@@ -8,7 +8,7 @@ import org.pionerds.ftc.teamcode.Drivetrain.RobotCentricDrivetrain;
 import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Globals;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
-import org.pionerds.ftc.teamcode.Storage.Launcher;
+import org.pionerds.ftc.teamcode.Storage._Launcher;
 import org.pionerds.ftc.teamcode.Storage.Storage;
 
 @Autonomous(name = "Auto-Backup")
@@ -35,8 +35,8 @@ public class AutoBackup extends LinearOpMode {
                 idle();
             }
 
-            Launcher launcherNectar = null;
-            Launcher launcherPollen = null;
+            _Launcher launcherNectar = null;
+            _Launcher launcherPollen = null;
 
             if(Environment.Capabilities.launchers){
                 launcherNectar = Globals.depend("launcherNectar");

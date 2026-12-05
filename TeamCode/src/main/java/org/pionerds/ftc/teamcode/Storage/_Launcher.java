@@ -14,7 +14,7 @@ import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
 import org.pionerds.ftc.teamcode.Vision.Vision;
 
-public class Launcher {
+public class _Launcher {
 
     private String name;
     private DcMotorEx launchMotor;
@@ -30,7 +30,7 @@ public class Launcher {
     private double[] launcherOffsetFromCamera = new double[2];
     private double hiveHeightMeters = 1.4605;
 
-    public Launcher(
+    public _Launcher(
             String name,
             String motorName,
             String launchServoName,
