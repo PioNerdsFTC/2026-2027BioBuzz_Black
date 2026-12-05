@@ -67,7 +67,7 @@
 			text-anchor="end"
 			dominant-baseline="central"
 			class="fill-text-700"
-			font-size={2.2 * S}>{i + 1}</text
+			font-size={2.2 * S}>{6 - i}</text
 		>
 	{/each}
 
@@ -102,7 +102,7 @@
 		<rect {...box(garden)} class="{allianceFill[garden.alliance]} opacity-60" />
 		<text
 			x={garden.x + garden.width / 2}
-			y={garden.alliance === 'red' ? garden.y + garden.height + 2.4 * S : garden.y - 1 * S}
+			y={garden.alliance === 'blue' ? garden.y + garden.height + 2.4 * S : garden.y - 1 * S}
 			text-anchor="middle"
 			class={allianceFill[garden.alliance]}
 			font-size={2 * S}>garden</text
