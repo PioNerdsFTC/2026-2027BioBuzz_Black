@@ -1,4 +1,6 @@
 import { INCH, normalizeAngle, round, type Pose } from './autonomous';
+import { csvCell, formatNumber } from './csv';
+import type { IconName } from '$lib/components/Icon.svelte';
 
 export type { Pose };
 
@@ -38,6 +40,14 @@ export const DIRECTION_LABELS: Record<Direction, string> = {
 	backward: 'Backward',
 	left: 'Strafe left',
 	right: 'Strafe right'
+};
+
+/** Field-frame arrows for each direction, with the robot facing right (0 rad). */
+export const DIRECTION_ARROWS: Record<Direction, IconName> = {
+	forward: 'right',
+	backward: 'left',
+	left: 'up',
+	right: 'down'
 };
 
 export const DIRECTION_AXIS: Record<Direction, PrimaryAxis> = {
@@ -287,15 +297,6 @@ export function saveCalibration(state: CalibrationState): void {
 	} catch {
 		// Storage can be unavailable (private mode, quota); calibration still works in memory.
 	}
-}
-
-function csvCell(value: string | number): string {
-	const text = String(value);
-	return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-function formatNumber(value: number, digits: number): string {
-	return Number.isFinite(value) ? value.toFixed(digits) : '';
 }
 
 export function calibrationCsv(rows: CalibrationRow[]): string {

@@ -32,7 +32,9 @@ import org.pionerds.ftc.teamcode.Autonomous.Autonomous;
 import org.pionerds.ftc.teamcode.Autonomous.AutonomousProgram;
 import org.pionerds.ftc.teamcode.Coordination.Coordination;
 import org.pionerds.ftc.teamcode.Logging.Logger;
+import org.pionerds.ftc.teamcode.Orchestration.Globals;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
+import org.pionerds.ftc.teamcode.Storage._Launcher;
 
 public class Core {
 
@@ -50,6 +52,15 @@ public class Core {
     @OnCreate
     public static void start(Context context) {
         Log.i(TAG, "Initializing hooks");
+
+        Scheduler.addTask("log:new:debug", str -> {
+            Core.broadcast(
+                "log",
+                "{ \"type\": \"debug\", \"tag\": \"Core\", \"msg\": " +
+                    jsonString(str) +
+                    " }"
+            );
+        });
 
         Scheduler.addTask("log:new:info", str -> {
             Core.broadcast(
@@ -90,10 +101,37 @@ public class Core {
                     " }"
             );
         });
+
+        final long[] lastLauncherBroadcast = { 0 };
+
+        Scheduler.addTask(str -> {
+            long now = System.currentTimeMillis();
+            if (now - lastLauncherBroadcast[0] < 100) return;
+            lastLauncherBroadcast[0] = now;
+
+            if (
+                !Globals.has("launcherPollen") ||
+                !Globals.has("launcherNectar")
+            ) return;
+
+            _Launcher pollen = Globals.depend("launcherPollen");
+            _Launcher nectar = Globals.depend("launcherNectar");
+
+            Core.broadcast(
+                "launcher",
+                "{ \"pollen\": " +
+                    launcherJson(pollen) +
+                    ", \"nectar\": " +
+                    launcherJson(nectar) +
+                    " }"
+            );
+        });
     }
 
     @OnDestroy
-    public static void stop(Context context) {}
+    public static void stop(Context context) {
+        OpModeController.setManager(null);
+    }
 
     @OnCreateMenu
     public static void populateMenu(Context context, Menu menu) {
@@ -138,6 +176,139 @@ public class Core {
         manager.register(ROUTE_PREFIX + "/api/get-health", session ->
             NanoHTTPD.newFixedLengthResponse("ok")
         );
+
+        manager.register(ROUTE_PREFIX + "/api/opmode", session -> {
+            if (session.getMethod() == NanoHTTPD.Method.GET) {
+                try {
+                    return NanoHTTPD.newFixedLengthResponse(
+                        NanoHTTPD.Response.Status.OK,
+                        "application/json",
+                        OpModeController.status().toString()
+                    );
+                } catch (JSONException e) {
+                    return NanoHTTPD.newFixedLengthResponse(
+                        NanoHTTPD.Response.Status.INTERNAL_ERROR,
+                        NanoHTTPD.MIME_PLAINTEXT,
+                        "Could not read OpMode status: " + e.getMessage()
+                    );
+                }
+            }
+
+            if (session.getMethod() != NanoHTTPD.Method.POST) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "GET or POST only"
+                );
+            }
+
+            Map<String, String> body = new HashMap<>();
+            session.parseBody(body);
+
+            try {
+                String payload = body.get("postData");
+                JSONObject json = new JSONObject(payload == null ? "{}" : payload);
+                String action = json.optString("action", "");
+
+                switch (action) {
+                    case "init":
+                        OpModeController.init(json.optString("name", null));
+                        break;
+                    case "start":
+                        OpModeController.start();
+                        break;
+                    case "stop":
+                        OpModeController.stop();
+                        break;
+                    default:
+                        return NanoHTTPD.newFixedLengthResponse(
+                            NanoHTTPD.Response.Status.BAD_REQUEST,
+                            NanoHTTPD.MIME_PLAINTEXT,
+                            "Unknown OpMode action: " + action
+                        );
+                }
+
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.OK,
+                    "application/json",
+                    OpModeController.status().toString()
+                );
+            } catch (OpModeController.ControllerException e) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.CONFLICT,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    e.getMessage()
+                );
+            } catch (JSONException e) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.BAD_REQUEST,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "Invalid OpMode request: " + e.getMessage()
+                );
+            }
+        });
+
+        manager.register(ROUTE_PREFIX + "/api/alliance", session -> {
+            if (session.getMethod() == NanoHTTPD.Method.GET) {
+                return allianceResponse();
+            }
+
+            if (session.getMethod() != NanoHTTPD.Method.POST) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "GET or POST only"
+                );
+            }
+
+            Map<String, String> body = new HashMap<>();
+            session.parseBody(body);
+
+            try {
+                String payload = body.get("postData");
+                JSONObject json = new JSONObject(payload == null ? "{}" : payload);
+                String value = json.optString("alliance", "");
+
+                Environment.Parameters.Side side;
+
+                if (value.equals("red")) {
+                    side = Environment.Parameters.Side.RED;
+                } else if (value.equals("blue")) {
+                    side = Environment.Parameters.Side.BLUE;
+                } else {
+                    return NanoHTTPD.newFixedLengthResponse(
+                        NanoHTTPD.Response.Status.BAD_REQUEST,
+                        NanoHTTPD.MIME_PLAINTEXT,
+                        "Alliance must be \"red\" or \"blue\""
+                    );
+                }
+
+                // Aiming and the start pose read the alliance; don't swap it mid-run.
+                if (
+                    side != Environment.Parameters.alliance &&
+                    OpModeController.isRunning()
+                ) {
+                    return NanoHTTPD.newFixedLengthResponse(
+                        NanoHTTPD.Response.Status.CONFLICT,
+                        NanoHTTPD.MIME_PLAINTEXT,
+                        "Stop the running OpMode before switching sides"
+                    );
+                }
+
+                if (side != Environment.Parameters.alliance) {
+                    Environment.Parameters.alliance = side;
+                    Logger.log("Alliance set to " + value);
+                }
+
+                return allianceResponse();
+            } catch (JSONException e) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.BAD_REQUEST,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "Invalid alliance request: " + e.getMessage()
+                );
+            }
+        });
 
         manager.register(ROUTE_PREFIX + "/api/set-position", session -> {
             if (session.getMethod() != NanoHTTPD.Method.POST) {
@@ -216,6 +387,79 @@ public class Core {
                     NanoHTTPD.Response.Status.BAD_REQUEST,
                     NanoHTTPD.MIME_PLAINTEXT,
                     "Invalid position: " + e.getMessage()
+                );
+            }
+        });
+
+        manager.register(ROUTE_PREFIX + "/api/launcher", session -> {
+            if (session.getMethod() != NanoHTTPD.Method.POST) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "POST only"
+                );
+            }
+
+            Map<String, String> body = new HashMap<>();
+            session.parseBody(body);
+
+            try {
+                String payload = body.get("postData");
+                JSONObject json = new JSONObject(payload == null ? "{}" : payload);
+                String piece = json.optString("piece", "pollen");
+
+                if (!piece.equals("pollen") && !piece.equals("nectar")) {
+                    return NanoHTTPD.newFixedLengthResponse(
+                        NanoHTTPD.Response.Status.BAD_REQUEST,
+                        NanoHTTPD.MIME_PLAINTEXT,
+                        "Unknown launcher piece: " + piece
+                    );
+                }
+
+                String name = piece.equals("nectar")
+                    ? "launcherNectar"
+                    : "launcherPollen";
+
+                if (!Globals.has(name)) {
+                    return NanoHTTPD.newFixedLengthResponse(
+                        NanoHTTPD.Response.Status.CONFLICT,
+                        NanoHTTPD.MIME_PLAINTEXT,
+                        "Launcher is not available"
+                    );
+                }
+
+                _Launcher launcher = Globals.depend(name);
+
+                if (json.optBoolean("stop", false)) {
+                    launcher.disableLauncher();
+                } else {
+                    double speed = json.getDouble("speed");
+
+                    if (
+                        !Double.isFinite(speed) ||
+                        speed < 0 ||
+                        speed > _Launcher.MAX_LAUNCH_VELOCITY
+                    ) {
+                        return NanoHTTPD.newFixedLengthResponse(
+                            NanoHTTPD.Response.Status.BAD_REQUEST,
+                            NanoHTTPD.MIME_PLAINTEXT,
+                            "Launcher speed is out of range"
+                        );
+                    }
+
+                    launcher.enableLauncher(speed);
+                }
+
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.OK,
+                    "application/json",
+                    launcherJson(launcher)
+                );
+            } catch (JSONException e) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.BAD_REQUEST,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "Invalid launcher request: " + e.getMessage()
                 );
             }
         });
@@ -337,6 +581,14 @@ public class Core {
         }
     }
 
+    private static NanoHTTPD.Response allianceResponse() {
+        return NanoHTTPD.newFixedLengthResponse(
+            NanoHTTPD.Response.Status.OK,
+            "application/json",
+            "{ \"alliance\": \"" + OpModeController.allianceName() + "\" }"
+        );
+    }
+
     private static String jsonString(Object value) {
         String str = String.valueOf(value);
         StringBuilder out = new StringBuilder(str.length() + 2).append('"');
@@ -373,6 +625,18 @@ public class Core {
 
     private static String jsonNumber(double value) {
         return Double.isFinite(value) ? Double.toString(value) : "null";
+    }
+
+    private static String launcherJson(_Launcher launcher) {
+        return (
+            "{ \"target\": " +
+            jsonNumber(launcher.getLaunchVelocity()) +
+            ", \"velocity\": " +
+            jsonNumber(launcher.getMeasuredVelocity()) +
+            ", \"enabled\": " +
+            launcher.isEnabled() +
+            " }"
+        );
     }
 
     private static WebHandler assetHandler(
@@ -452,7 +716,9 @@ public class Core {
     public static void attachEventLoop(
         Context context,
         FtcEventLoop eventLoop
-    ) {}
+    ) {
+        OpModeController.setManager(eventLoop.getOpModeManager());
+    }
 
     @OpModeRegistrar
     public static void registerOpMode(OpModeManager manager) {}

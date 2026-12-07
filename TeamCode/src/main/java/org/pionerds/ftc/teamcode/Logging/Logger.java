@@ -77,11 +77,10 @@ public class Logger {
     public static ArrayList<LogType> level = new ArrayList<>();
 
     /**
-     * Log a debug message
+     * Log a debug message: high-frequency detail such as movement, hidden on the dashboard by default
      */
-    public void debug(LogType type, String log) {
-        logs.add(log);
-        level.add(LogType.DEBUG);
+    public static void debug(String log) {
+        Scheduler.trigger("log:new:debug", log);
     }
 
     /**
@@ -136,6 +135,14 @@ public class Logger {
 
             telemetry.addLine((String) info);
             telemetry.update();
+        });
+
+        Scheduler.addTask("log:new:debug", info -> {
+            logs.add((String) info);
+            level.add(LogType.DEBUG);
+
+            // Debug lines go to logcat and the dashboard only; they would flood the driver station
+            Log.d(TAG, String.valueOf(info));
         });
 
         Scheduler.addTask("log:new:warn", info -> {

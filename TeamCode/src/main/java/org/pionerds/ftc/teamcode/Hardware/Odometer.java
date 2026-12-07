@@ -111,8 +111,13 @@ public class Odometer {
      * Currently returns the input unchanged; put the regression equation here.
      */
     private double applyCalibration(double value) {
-        // TODO: apply the calibration regression curve, e.g. value = a * value * value + b * value + c;
-        return value;
+        // FIXED: apply the calibration regression curve, e.g. value = a * value * value + b * value + c;
+        //return value;
+
+
+        // Using calculated regression from DESMOS
+        return value * 0.97407;
+
     }
 
     public void tick() {

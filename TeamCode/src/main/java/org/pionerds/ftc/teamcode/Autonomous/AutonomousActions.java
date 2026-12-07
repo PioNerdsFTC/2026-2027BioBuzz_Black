@@ -1,9 +1,7 @@
 package org.pionerds.ftc.teamcode.Autonomous;
 
-import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.robotcontroller.external.samples.SensorSparkFunOTOS;
 import org.pionerds.ftc.teamcode.Coordination.Coordination;
 import org.pionerds.ftc.teamcode.Driver.PuppetDriver;
 import org.pionerds.ftc.teamcode.Environment;
@@ -12,7 +10,7 @@ import org.pionerds.ftc.teamcode.Hardware.Odometer;
 import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Globals;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
-import org.pionerds.ftc.teamcode.Storage.Launcher;
+import org.pionerds.ftc.teamcode.Storage._Launcher;
 import org.pionerds.ftc.teamcode.Storage.Storage;
 
 public class AutonomousActions {
@@ -21,8 +19,8 @@ public class AutonomousActions {
     public static double launchingTimeNectar;
     public static boolean isLaunchingPollen;
     public static double launchingTimePollen;
-    public static Launcher launcherNectar;
-    public static Launcher launcherPollen;
+    public static _Launcher launcherNectar;
+    public static _Launcher launcherPollen;
 
     public static ElapsedTime elapsedTime;
 
@@ -49,31 +47,31 @@ public class AutonomousActions {
     }
 
 
-    public static void launchNectar() {
-        if(!Environment.Capabilities.launchers) return;
-        // Enable the nectar launcher
-        launcherNectar.enableLauncher();
+//    public static void launchNectar() {
+//        if(!Environment.Capabilities.launchers) return;
+//        // Enable the nectar launcher
+//        launcherNectar.enableLauncher();
+//
+//        // Enable the feeding servo for the nectar launcher
+//        Storage.enableNectarServo();
+//    }
 
-        // Enable the feeding servo for the nectar launcher
-        Storage.enableNectarServo();
-    }
 
+//    public static void launchNectar(double speed){
+//        if(!Environment.Capabilities.launchers) return;
+//        // Enable the nectar launcher
+//        launcherNectar.enableLauncher(speed);
+//
+//        // Enable the feeding servo for the nectar launcher
+//        Storage.enableNectarServo();
+//    }
 
-    public static void launchNectar(double speed){
-        if(!Environment.Capabilities.launchers) return;
-        // Enable the nectar launcher
-        launcherNectar.enableLauncher(speed);
-
-        // Enable the feeding servo for the nectar launcher
-        Storage.enableNectarServo();
-    }
-
-    /** Run the nectar launcher open-loop at a fixed power (autonomous aimbot). */
-    public static void launchNectarPower(double power){
-        if(!Environment.Capabilities.launchers) return;
-        launcherNectar.enableLauncherPower(power);
-        Storage.enableNectarServo();
-    }
+//    /** Run the nectar launcher open-loop at a fixed power (autonomous aimbot). */
+//    public static void launchNectarPower(double power){
+//        if(!Environment.Capabilities.launchers) return;
+//        launcherNectar.enableLauncherPower(power);
+//        Storage.enableNectarServo();
+//    }
 
     public static void stopLaunchingNectar(){
         if(!Environment.Capabilities.launchers) return;
@@ -81,7 +79,7 @@ public class AutonomousActions {
         launcherNectar.disableLauncher();
 
         // Disable the feeding servo for the nectar launcher
-        Storage.disableNectarServo();
+        Storage.disableTransfer();
     }
 
     public static void launchPollen() {
@@ -90,7 +88,7 @@ public class AutonomousActions {
         launcherPollen.enableLauncher();
 
         // Enable the feeding servo for the nectar launcher
-        Storage.enablePollenServo();
+        Storage.enableTransfer();
     }
 
     public static void launchPollen(double speed) {
@@ -99,14 +97,14 @@ public class AutonomousActions {
         launcherPollen.enableLauncher(speed);
 
         // Enable the feeding servo for the nectar launcher
-        Storage.enablePollenServo();
+        Storage.enableTransfer();
     }
 
     /** Run the pollen launcher open-loop at a fixed power (autonomous aimbot). */
     public static void launchPollenPower(double power) {
         if(!Environment.Capabilities.launchers) return;
         launcherPollen.enableLauncherPower(power);
-        Storage.enablePollenServo();
+        Storage.enableTransfer();
     }
 
     public static void stopLaunchingPollen() {
@@ -115,7 +113,7 @@ public class AutonomousActions {
         launcherPollen.disableLauncher();
 
         // Disable the feeding servo for the nectar launcher
-        Storage.disablePollenServo();
+        Storage.disableTransfer();
     }
 
     private static double delayStart = 0.00;
@@ -147,18 +145,28 @@ public class AutonomousActions {
      * Translation gains are in power per cm, heading gains in power per radian.
      */
     public static final PIDController translationPid = new PIDController(0.025, 0.002, 0.003, 0.06);
-    public static final PIDController headingPid = new PIDController(1.0, 0.05, 0.06, 0.06);
+    // Heading gains (P, I, D, static-friction feed-forward). kD is the anti-overshoot knob:
+    // raise it to calm the swing; lower kP/kI if it still circles the target.
+    public static final PIDController headingPid = new PIDController(0.8, 0.02, 0.18, 0.06);
+
+    /** Minimum translation power needed to break static friction / internal resistance. */
+    private static final double TRANSLATION_BREAKAWAY_POWER = 0.2;
+
+    /** Minimum heading power needed to break rotational static friction. */
+    private static final double HEADING_BREAKAWAY_POWER = 0.12;
 
     static {
-        translationPid.maxOutput = 0.8;
+        translationPid.maxOutput = 1.0;
+        translationPid.minOutput = TRANSLATION_BREAKAWAY_POWER;
         translationPid.maxRatePerSec = 1.6;   // 0 -> 0.8 power in 0.5 s
         translationPid.integralZone = 10;     // cm; only trims out the last bit of error
         translationPid.integralLimit = 0.1;
 
         headingPid.maxOutput = 0.6;
+        headingPid.minOutput = HEADING_BREAKAWAY_POWER;
         headingPid.maxRatePerSec = 2.0;
-        headingPid.integralZone = Math.toRadians(15);
-        headingPid.integralLimit = 0.1;
+        headingPid.integralZone = Math.toRadians(10);
+        headingPid.integralLimit = 0.05;
     }
 
     private static double lastMotionMs = Double.NaN;

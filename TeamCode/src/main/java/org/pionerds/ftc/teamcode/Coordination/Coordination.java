@@ -1,5 +1,6 @@
 package org.pionerds.ftc.teamcode.Coordination;
 
+import org.pionerds.ftc.teamcode.Autonomous.Autonomous;
 import org.pionerds.ftc.teamcode.Environment;
 import org.pionerds.ftc.teamcode.Hardware.Hardware;
 import org.pionerds.ftc.teamcode.Logging.Logger;
@@ -76,6 +77,15 @@ public class Coordination {
             startX = Coordination.x;
             startY = Coordination.y;
 
+            if (
+                Environment.Parameters.operatingEnvironment ==
+                Environment.Parameters.OperatingEnvironment.AUTO
+            ) {
+                double[] pose = Autonomous.getStartPose();
+
+                if (pose != null) setStart(pose[0], pose[1], pose[2]);
+            }
+
             Scheduler.addTask(200, obj2 -> {
                 updateRemotes();
             });
@@ -115,7 +125,7 @@ public class Coordination {
                 logIteration++;
 
                 if (logIteration >= 20) {
-                    Logger.log("X: " + x + ", Y: " + y + ", R: " +  rotation);
+                    Logger.debug("X: " + x + ", Y: " + y + ", R: " +  rotation);
                     logIteration = 0;
                 }
             }
@@ -200,7 +210,7 @@ public class Coordination {
         return new double[] { dx * cos + dy * sin, -dx * sin + dy * cos };
     }
 
-    private double retrieveClosestCell() {
+    public static double[] retrieveClosestHive() {
         double HIVE_CENTER_TO_CENTER = 64.75; // CM
         double CELL_OFFSET_FROM_CENTER = HIVE_CENTER_TO_CENTER / 2;
 
@@ -214,13 +224,18 @@ public class Coordination {
             cellPositionX = FIELD_CM / 2 - CELL_OFFSET_FROM_CENTER;
         }
 
-        double firstCellY = FIELD_CM / 2 + RAISED_CELL_Y_OFFSET;
+        double firstCellY = FIELD_CM / 2 - RAISED_CELL_Y_OFFSET;
         double secondCellY = FIELD_CM / 2 + RAISED_CELL_Y_OFFSET;
 
-        return Math.min(
-           Math.sqrt(Math.pow(Coordination.x - cellPositionX, 2) + Math.pow(Coordination.y - firstCellY, 2)),
-           Math.sqrt(Math.pow(Coordination.x - cellPositionX, 2) + Math.pow(Coordination.y - secondCellY, 2))
-        );
+        if(
+                Math.sqrt(Math.pow(Coordination.x - cellPositionX, 2) + Math.pow(Coordination.y - firstCellY, 2)) <=
+                Math.sqrt(Math.pow(Coordination.x - cellPositionX, 2) + Math.pow(Coordination.y - secondCellY, 2))
+        ){
+            return new double[]{cellPositionX,firstCellY};
+        } else {
+            return new double[]{cellPositionX,secondCellY};
+        }
+
     }
 
     /**

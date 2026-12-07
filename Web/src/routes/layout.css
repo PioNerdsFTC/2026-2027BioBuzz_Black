@@ -74,3 +74,27 @@
 		margin: 0;
 	}
 }
+
+@layer components {
+	/* Compact numeric tables used across the calibration views */
+	.data-table {
+		@apply w-full text-sm tabular-nums;
+	}
+
+	.data-table th {
+		@apply pb-1 text-right text-xs font-normal text-text-700;
+	}
+
+	.data-table td {
+		@apply py-1.5 text-right text-text-300;
+	}
+
+	.data-table tbody tr {
+		@apply border-t border-primary-500/20;
+	}
+
+	.data-table th:first-child,
+	.data-table td:first-child {
+		@apply text-left;
+	}
+}

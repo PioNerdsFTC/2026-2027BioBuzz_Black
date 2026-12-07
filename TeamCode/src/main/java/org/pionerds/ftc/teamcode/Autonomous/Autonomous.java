@@ -147,15 +147,7 @@ public class Autonomous {
                 return;
             }
 
-            if (program.equals(AutonomousProgram.EMPTY)) {
-                String res = ReadWriteFile.readFile(file);
-
-                try {
-                    program = AutonomousProgram.fromJson(res);
-                } catch (JSONException e) {
-                    Logger.warn("Autonomous: invalid autonomous program saved to disk ???");
-                }
-            }
+            ensureProgramLoaded();
 
             AutonomousProgram current = program;
 
@@ -252,6 +244,41 @@ public class Autonomous {
         Coordination.setStart(start[0], start[1], rotation);
     }
 
+    /** Falls back to the program saved on disk when none has been uploaded this session. */
+    private static void ensureProgramLoaded() {
+        if (!program.equals(AutonomousProgram.EMPTY)) return;
+
+        String res = ReadWriteFile.readFile(file);
+
+        try {
+            program = AutonomousProgram.fromJson(res);
+        } catch (JSONException e) {
+            Logger.warn("Autonomous: invalid autonomous program saved to disk ???");
+        }
+    }
+
+    /**
+     * Start pose of the current program as {x, y, rotation} (centimeters, radians), or null if the
+     * program does not set one. Loads the saved program first if nothing has been uploaded yet.
+     * Without an explicit rotation the robot faces the field center.
+     */
+    public static double[] getStartPose() {
+        ensureProgramLoaded();
+
+        double[] start = program.start;
+        if (start == null) return null;
+
+        Double rotation = program.startRotation;
+        if (rotation == null) {
+            rotation = Math.atan2(
+                Coordination.CENTER_CM - start[1],
+                Coordination.CENTER_CM - start[0]
+            );
+        }
+
+        return new double[] { start[0], start[1], rotation };
+    }
+
     public static AutonomousProgram getProgram() {
         return program;
     }
@@ -300,7 +327,7 @@ public class Autonomous {
         stepQueue.remove(0);
         opQueue.addAll(expand(step.actions));
 
-        Logger.log(
+        Logger.debug(
             "Autonomous: reached (" + step.x + ", " + step.y + "), " +
                 stepQueue.size() + " waypoints left"
         );

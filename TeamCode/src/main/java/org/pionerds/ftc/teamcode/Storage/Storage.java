@@ -3,6 +3,8 @@ package org.pionerds.ftc.teamcode.Storage;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
+
 import java.util.ArrayList;
 import org.pionerds.ftc.teamcode.Hardware.Hardware;
 import org.pionerds.ftc.teamcode.Orchestration.Globals;
@@ -11,44 +13,33 @@ import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
 public class Storage {
 
     private static DcMotorEx intake0;
-    private static DcMotorEx intake1;
-    private static CRServo servoPollen0;
-    private static CRServo servoPollen1;
-    private static CRServo servoNectar0;
-    private static CRServo servoNectar1;
+    private static DcMotorEx transfer0;
+    private static Servo flowerServo0;
+    private static Servo flowerServo1;
     private static CRServo servoLid0;
     private static CRServo servoLid1;
 
     static {
         final boolean[] toggledIntake = { false };
         final boolean[] toggledPollenServo = { false };
-        final boolean[] toggledNectar = { false };
+        final boolean[] toggledFlowerServo = { false };
 
         Scheduler.addTask("init", obj -> {
             intake0 = Hardware.mapping.getMotor("intake0");
             if (intake0 != null) intake0.setDirection(
                     DcMotorSimple.Direction.REVERSE
             );
-            intake1 = Hardware.mapping.getMotor("intake1");
-            if (intake1 != null) intake1.setDirection(
+            transfer0 = Hardware.mapping.getMotor("transfer0");
+            if (transfer0 != null) transfer0.setDirection(
                 DcMotorSimple.Direction.REVERSE
             );
-            servoPollen0 = Hardware.mapping.getContinuousServo(
-                "littleLaunchFeed0",
-                DcMotorSimple.Direction.REVERSE
+            flowerServo0 = Hardware.mapping.getServoMotor(
+                "flowerServo0"
             );
-            servoPollen1 = Hardware.mapping.getContinuousServo(
-                "littleLaunchFeed1",
-                DcMotorSimple.Direction.FORWARD
-            );
-            servoNectar0 = Hardware.mapping.getContinuousServo(
-                "bigLaunchFeed0",
-                DcMotorSimple.Direction.FORWARD
-            );
-            servoNectar1 = Hardware.mapping.getContinuousServo(
-                "bigLaunchFeed1",
-                DcMotorSimple.Direction.REVERSE
-            );
+//            flowerServo1 = Hardware.mapping.getServoMotor(
+//                "flowerServo1"
+//            );
+
 
 //            servoLid0 = Hardware.mapping.getContinuousServo(
 //                    "lid0",
@@ -62,7 +53,7 @@ public class Storage {
 
             toggledIntake[0] = false;
             toggledPollenServo[0] = false;
-            toggledNectar[0] = false;
+            toggledFlowerServo[0] = false;
         });
 
         Scheduler.addTask("toggle-intake:down", obj -> {
@@ -72,22 +63,29 @@ public class Storage {
             toggledIntake[0] = !toggledIntake[0];
         });
 
-        Scheduler.addTask("pollen-up:down", obj -> {
-            enablePollenServo();
+        Scheduler.addTask("toggle-ejection-intake:down", obj -> {
+            if (toggledIntake[0]) disableIntake();
+            else enableIntakeReverse();
+
+            toggledIntake[0] = !toggledIntake[0];
         });
 
-        Scheduler.addTask("pollen-up:up", obj -> {
-            disablePollenServo();
+        Scheduler.addTask("transfer-up:down", obj -> {
+            enableTransfer();
         });
 
-        Scheduler.addTask("pollen-down:down", obj -> {
-            enablePollenServoReverse();
-            ((Launcher) Globals.depend("launcherPollen")).enableLauncher(-20000);
+        Scheduler.addTask("transfer-up:up", obj -> {
+            disableTransfer();
         });
 
-        Scheduler.addTask("pollen-down:up", obj -> {
-            disablePollenServo();
-            ((Launcher) Globals.depend("launcherPollen")).disableLauncher();
+        Scheduler.addTask("transfer-down:down", obj -> {
+            enableTransferReverse();
+            ((_Launcher) Globals.depend("launcherPollen")).enableLauncher(-20000);
+        });
+
+        Scheduler.addTask("transfer-down:up", obj -> {
+            disableTransfer();
+            ((_Launcher) Globals.depend("launcherPollen")).disableLauncher();
         });
 
         Scheduler.addTask("lid-up:down", obj -> {
@@ -106,63 +104,63 @@ public class Storage {
             servoLid1.setPower(0.00);
         });
 
-        Scheduler.addTask("toggle-nectar:down", obj -> {
-            if (toggledNectar[0]) disableNectarServo();
-            else enableNectarServo();
+        Scheduler.addTask("toggle-flower:down", obj -> {
+            if (toggledFlowerServo[0]) disableFlowerServo();
+            else enableFlowerServo();
 
-            toggledNectar[0] = !toggledNectar[0];
+            toggledFlowerServo[0] = !toggledFlowerServo[0];
         });
     }
 
-    private final ArrayList<GamePiece> currentInventory = new ArrayList<>();
+    // Not used.
+    //private final ArrayList<GamePiece> currentInventory = new ArrayList<>();
 
     public static void enableIntake() {
         if (intake0 != null) intake0.setPower(1.0);
-        if (intake1 != null) intake1.setPower(1.0);
+    }
+
+    public static void enableIntakeReverse() {
+        if (intake0 != null) intake0.setPower(-1.0);
     }
 
     public static void disableIntake() {
         if (intake0 != null) intake0.setPower(0.0);
-        if (intake1 != null) intake1.setPower(0.0);
     }
 
-    public static void enablePollenServo() {
-        if (servoPollen0 != null) servoPollen0.setPower(1.0);
-        if (servoPollen1 != null) servoPollen1.setPower(1.0);
+    public static void enableTransfer() {
+        if (transfer0 != null) transfer0.setPower(1.0);
     }
 
-    public static void enablePollenServoReverse() {
-        if (servoPollen0 != null) servoPollen0.setPower(-1.0);
-        if (servoPollen1 != null) servoPollen1.setPower(-1.0);
+    public static void enableTransferReverse() {
+        if (transfer0 != null) transfer0.setPower(-1.0);
     }
 
-    public static void disablePollenServo() {
-        if (servoPollen0 != null) servoPollen0.setPower(0.0);
-        if (servoPollen1 != null) servoPollen1.setPower(0.0);
+    public static void disableTransfer() {
+        if (transfer0 != null) transfer0.setPower(0.0);
     }
 
-    public static void enableNectarServo() {
-        if (servoNectar0 != null) servoNectar0.setPower(1.0);
-        if (servoNectar1 != null) servoNectar1.setPower(1.0);
+    public static void enableFlowerServo() {
+        if (flowerServo0 != null) flowerServo0.setPosition(1.0);
+        //if (flowerServo1 != null) flowerServo1.setPosition(1.0);
     }
 
-    public static void disableNectarServo() {
-        if (servoNectar0 != null) servoNectar0.setPower(0.0);
-        if (servoNectar1 != null) servoNectar1.setPower(0.0);
+    public static void disableFlowerServo() {
+        if (flowerServo0 != null) flowerServo0.setPosition(0.62);
+        //if (flowerServo1 != null) flowerServo1.setPower(UNKNOWN);
     }
 
-    // Currently Unused
-    public void addElement(GamePiece gamePiece) {
-        currentInventory.add(gamePiece);
-    }
-
-    // Currently Unused
-    public void removeElement(GamePiece gamePiece) {
-        for (GamePiece currentGamePiece : currentInventory) {
-            if (gamePiece.equals(currentGamePiece)) {
-                currentInventory.remove(gamePiece);
-                return;
-            }
-        }
-    }
+//    // Currently Unused
+//    public void addElement(GamePiece gamePiece) {
+//        currentInventory.add(gamePiece);
+//    }
+//
+//    // Currently Unused
+//    public void removeElement(GamePiece gamePiece) {
+//        for (GamePiece currentGamePiece : currentInventory) {
+//            if (gamePiece.equals(currentGamePiece)) {
+//                currentInventory.remove(gamePiece);
+//                return;
+//            }
+//        }
+//    }
 }

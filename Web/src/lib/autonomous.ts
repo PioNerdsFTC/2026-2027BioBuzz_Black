@@ -83,7 +83,7 @@ export const DEFAULT_TOLERANCE = round(2 * LEGACY_UNIT, 2);
 
 /** Default start heading: face the center of the field from the given position. */
 export function headingToCenter(x: number, y: number): number {
-	return normalizeAngle(Math.atan2(CENTER - y, CENTER - x));
+	return 0.00;
 }
 
 export function defaultStartRotation(alliance: Alliance): number {
@@ -158,6 +158,32 @@ export function emptyProgram(alliance: Alliance = 'red'): Program {
 		start: { ...START_POSITIONS[alliance], rotation: defaultStartRotation(alliance) },
 		startActions: [],
 		waypoints: []
+	};
+}
+
+/**
+ * The same program for the other alliance. The field is symmetric under a half turn about its
+ * centre (alliance areas, LOADING ZONES and GARDENS all swap), so every point and heading rotates
+ * by 180°.
+ */
+export function mirrorProgram(program: Program): Program {
+	const flip = (value: number) => round(FIELD_CM - value, 2);
+	const turn = (rotation?: number) =>
+		rotation === undefined ? undefined : normalizeAngle(rotation + Math.PI);
+
+	return {
+		...program,
+		start: {
+			x: clampStart(flip(program.start.x)),
+			y: clampStart(flip(program.start.y)),
+			rotation: turn(program.start.rotation)
+		},
+		waypoints: program.waypoints.map((point) => ({
+			...point,
+			x: flip(point.x),
+			y: flip(point.y),
+			rotation: turn(point.rotation)
+		}))
 	};
 }
 

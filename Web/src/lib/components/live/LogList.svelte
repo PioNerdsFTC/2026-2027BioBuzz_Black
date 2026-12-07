@@ -2,7 +2,7 @@
 	import { fade } from 'svelte/transition';
 	import Icon from '$lib/components/Icon.svelte';
 	import { stickToBottom } from '$lib/attachments';
-	import { hiddenLevels } from './filter.svelte';
+	import { hiddenLevels, LEVEL_DOTS } from './filter.svelte';
 	import { robot, type LogLevel } from '$lib/robot.svelte';
 
 	let pinned = $state(true);
@@ -10,11 +10,11 @@
 
 	const logs = $derived(robot.logs.filter((log) => !hiddenLevels[log.level]));
 
-	const STYLES: Record<LogLevel, { badge: string; text: string }> = {
-		debug: { badge: 'bg-blue-300/80', text: 'text-text-700' },
-		info: { badge: 'bg-blue-500', text: 'text-text-300' },
-		warn: { badge: 'bg-yellow-500', text: 'text-yellow-200' },
-		error: { badge: 'bg-red-500', text: 'text-red-400' }
+	const TEXT: Record<LogLevel, string> = {
+		debug: 'text-text-700',
+		info: 'text-text-300',
+		warn: 'text-yellow-200',
+		error: 'text-red-400'
 	};
 
 	const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour12: false });
@@ -33,17 +33,17 @@
 			>
 				<time class="text-xs text-text-800 tabular-nums">{time(log.time)}</time>
 				<span
-					class="grid h-4 w-4 place-items-center rounded-xs text-[0.65rem] text-black {STYLES[
+					class="grid h-4 w-4 place-items-center rounded-xs text-[0.65rem] text-black {LEVEL_DOTS[
 						log.level
-					].badge}"
+					]}"
 					title={log.level}>{log.level[0].toUpperCase()}</span
 				>
 				<span class="truncate text-accent-300" title={log.tag}>{log.tag}</span>
-				<p class="break-words whitespace-pre-wrap {STYLES[log.level].text}">{log.message}</p>
+				<p class="break-words whitespace-pre-wrap {TEXT[log.level]}">{log.message}</p>
 			</li>
 		{:else}
 			<li class="px-4 py-8 text-center text-text-700">
-				{robot.logs.length ? 'No logs match the filter' : 'Waiting for logs…'}
+				{robot.logs.length ? 'All logs hidden by the level filter' : 'Waiting for logs…'}
 			</li>
 		{/each}
 	</ol>

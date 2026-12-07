@@ -11,7 +11,7 @@ public class StorageInitializer {
             if (Environment.Capabilities.launchers) {
                 Globals.add(
                     "launcherNectar",
-                    new Launcher(
+                    new _Launcher(
                         "launcherNectar",
                         "bigLauncher",
                         "bigHoodAdjust",
@@ -19,7 +19,7 @@ public class StorageInitializer {
                     )
                 );
 
-                Launcher launcherPollen = new Launcher(
+                _Launcher launcherPollen = new _Launcher(
                     "launcherPollen",
                     "littleLauncher",
                     "littleHoodAdjust",

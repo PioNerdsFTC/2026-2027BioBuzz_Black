@@ -8,6 +8,7 @@ public class PIDController {
     public double kS;
 
     public double maxOutput = 1.0;
+    public double minOutput = 0;
     public double integralLimit = 0.25;
     public double integralZone = Double.POSITIVE_INFINITY;
     public double deadzone = 0;
@@ -78,6 +79,24 @@ public class PIDController {
         boolean growing = Math.abs(output) > Math.abs(lastOutput) || Math.signum(output) != Math.signum(lastOutput);
         if (growing && Math.abs(output - lastOutput) > maxStep) {
             output = lastOutput + Math.signum(output - lastOutput) * maxStep;
+        }
+
+        // Bottom out at minOutput while there is still error, so static friction and internal
+        // resistance never leave the mechanism stalled short of the target. Two guards keep this
+        // from overshooting and from hunting:
+        //  - Floor in the direction of the error, not the raw output. The derivative can dip the
+        //    output past zero on approach, and flooring its sign would command full power *away*
+        //    from the target.
+        //  - Skip the floor when the error will be crossed this tick (the mechanism is already
+        //    closing fast enough), so the boost cannot carry it past the target.
+        double floor = Math.min(Math.abs(minOutput), maxOutput);
+        boolean crossingThisTick = Math.abs(derivative) * dtSec >= Math.abs(error);
+        if (floor > 0 && !crossingThisTick) {
+            if (error > 0) {
+                output = Math.max(output, floor);
+            } else if (error < 0) {
+                output = Math.min(output, -floor);
+            }
         }
 
         lastOutput = output;
