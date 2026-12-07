@@ -26,7 +26,6 @@
 
 	const pieces: { value: Piece; label: string }[] = [
 		{ value: 'pollen', label: 'Pollen' },
-		{ value: 'nectar', label: 'Nectar' }
 	];
 
 	function move(index: number, offset: number) {
