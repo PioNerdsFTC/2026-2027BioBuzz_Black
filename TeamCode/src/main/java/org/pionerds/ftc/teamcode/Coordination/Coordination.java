@@ -1,11 +1,11 @@
 package org.pionerds.ftc.teamcode.Coordination;
 
-import com.sun.tools.doclint.Env;
-
 import org.pionerds.ftc.teamcode.Environment;
 import org.pionerds.ftc.teamcode.Hardware.Hardware;
 import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
+
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Field dimensions are 365.75 cm x 365.75 cm. All positions are stored in centimeters, matching
@@ -79,6 +79,27 @@ public class Coordination {
             Scheduler.addTask(200, obj2 -> {
                 updateRemotes();
             });
+        });
+
+        AtomicInteger c = new AtomicInteger();
+
+        Scheduler.addTask("trigger-reset:up", obj -> {
+            if (c.get() == 0) {
+                Scheduler.addTask(2000, obj2 -> {
+                    c.set(0);
+                });
+            }
+
+            if (c.get() == 3) {
+                Coordination.rotation = 0;
+                rotationOffset = 0;
+                Hardware.odometer.reset();
+                Coordination.x = 0;
+                Coordination.y = 0;
+                c.set(0);
+            }
+
+            c.set(c.get() + 1);
         });
 
         Scheduler.addTask(obj -> {
