@@ -11,6 +11,7 @@ public class Environment {
         public static boolean launchers = true;
         public static boolean aimbotEnabled = true;
         public static boolean isOppositeDriveTele = true;
+        public static String sharedEncoderForTurretSwivelName = "drive0";
     }
 
     public static class Parameters {
