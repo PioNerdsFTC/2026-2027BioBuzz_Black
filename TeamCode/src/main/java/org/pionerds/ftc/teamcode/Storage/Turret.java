@@ -170,6 +170,7 @@ public class Turret {
         );
     }
 
+    // Called every tick
     public void updateLaunchVelocity() {
         if (launchMotor == null) {
             return;
@@ -223,5 +224,13 @@ public class Turret {
                 // Ignore. Aimbot will throw sometimes ~~
             }
         }
+    }
+
+    // Called every tick
+    public void updateTurretAngle(){
+        // Make the CRServo swivelServo move in the direction
+        // (-1.0 power or 1.0 power) quickest to get to the angle returned
+        // by OdometryAimbot.java:getDesiredTurretAngle().
+        // Also make sure that it can be called every tick without issue.
     }
 }
