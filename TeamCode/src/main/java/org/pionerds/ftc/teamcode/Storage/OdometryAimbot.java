@@ -41,7 +41,7 @@ public class OdometryAimbot {
 
 
 
-    public static double getDesiredTurrentVelocity(){
+    public static double getDesiredTurretVelocity(){
         return 0.00;
     }
 

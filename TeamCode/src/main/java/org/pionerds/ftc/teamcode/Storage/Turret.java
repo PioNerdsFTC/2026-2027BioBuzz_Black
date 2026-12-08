@@ -189,37 +189,10 @@ public class Turret {
                 return;
             }
 
-            AprilTagClusterDetection clusterDetection;
-
-            if (Environment.Parameters.alliance == Environment.Parameters.Side.BLUE) {
-                clusterDetection = Vision.getClusterTagByName("BLUE SCORING");
-            } else {
-                clusterDetection = Vision.getClusterTagByName("RED SCORING");
-            }
-
-            if (clusterDetection == null || clusterDetection.ftcPose == null) {
-                // Cannot see apriltags
-                launchMotor.setVelocity(0);
-                return;
-            }
-
-            double xi = launcherOffsetFromCamera[0];
-            double xf = clusterDetection.ftcPose.y * 0.0254;
-            double yi = launcherOffsetFromCamera[1];
-            double yf = hiveHeightMeters;
-            double θ = HOOD_DEGREES * Math.PI / 180.0;
-
-            // Logger.log("xi = " + xi);
-            // Logger.log("xf = " + xf);
-            // Logger.log("yi = " + yi);
-            // Logger.log("fi = " + yf);
-            // Logger.log("theta = " + θ);
-
-            // Logger.warn("LAUNCH VELOCITY SET TO: " + Aimbot.getAngularVelocity(xi, xf, yi, yf, θ));
-            // Logger.warn("LAUNCH VELOCITY GET IS: " + launchMotor.getVelocity());
+            
 
             try {
-                launchMotor.setVelocity(_AimbotCamera.getAngularVelocity(xi, xf, yi, yf, θ));
+
             } catch(Exception e) {
                 // Ignore. Aimbot will throw sometimes ~~
             }
