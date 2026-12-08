@@ -59,7 +59,12 @@ public class DriverConfigurations {
                             DriverInput.X,
                             DriverAction.TOGGLE_LAUNCHER,
                             true
-                            );
+                    )
+                    .addControl(
+                            DriverInput.LEFT_BUMPER,
+                            DriverAction.TRIGGER_RESET,
+                           true
+                    );
                     /*.addControl(
                             DriverInput.DPAD_UP,
                             DriverAction.INCREASE_POLLEN_SPEED,

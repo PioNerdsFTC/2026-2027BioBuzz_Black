@@ -67,9 +67,7 @@ class Calibrator {
 		this.#kind = value;
 		try {
 			localStorage.setItem(CALIBRATION_KIND_KEY, value);
-		} catch {
-			// Storage can be unavailable; the choice still applies for this session.
-		}
+		} catch {}
 	}
 
 	sessions = $derived(sessionNames(this.data.rows, this.data.session));

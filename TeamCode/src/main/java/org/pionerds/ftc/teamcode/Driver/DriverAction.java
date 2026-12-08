@@ -16,6 +16,7 @@ public enum DriverAction {
     TRANSFER_DOWN,
     LID_DOWN,
     LID_UP,
+    TRIGGER_RESET,
     TURN_RIGHT;
 
     public String toString() {
