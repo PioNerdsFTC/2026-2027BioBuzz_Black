@@ -43,6 +43,7 @@ public class Turret {
         if (launchMotor != null && reverseDirection) launchMotor.setDirection(
                 DcMotorSimple.Direction.REVERSE
         );
+        swivelServo = Hardware.mapping.getContinuousServo("swivelServo", DcMotorSimple.Direction.FORWARD);
 
         //hoodServo = Hardware.mapping.getServoMotor(launchServoName);
 
