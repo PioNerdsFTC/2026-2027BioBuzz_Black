@@ -192,7 +192,7 @@ public class Turret {
             
 
             try {
-
+                // Add the update motor to the OdometryAimbot.java:getDesiredTurretVelocity().
             } catch(Exception e) {
                 // Ignore. Aimbot will throw sometimes ~~
             }
