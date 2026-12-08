@@ -41,6 +41,12 @@ public class OdometryAimbot {
 
 
 
+    public static double getDesiredTurrentVelocity(){
+        return 0.00;
+    }
+
+
+
     public static void fetchData(){
         double[] hivePos = Coordination.retrieveClosestHive();
 
