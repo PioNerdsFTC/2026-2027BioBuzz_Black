@@ -11,7 +11,7 @@ public class OdometryAimbot {
     private static double distance;
     private static double turretAngle;
     private static double headingToHive;
-    private static double robotAngle;
+    private static double robotHeading;
     private static final double TICKS_PER_RAD = 1.00;
     private static final double minMotorTurn = (-2.0 * Math.PI);
     private static final double maxMotorTurn = (2.0 * Math.PI);
@@ -28,15 +28,33 @@ public class OdometryAimbot {
         turretAngle = 0.00;
     }
 
-    public static double getDesiredTurretAngle(){
+    public static double getDesiredTurretAngleDelta(){
         if(!usingAimbot){
             return 0.00;
         }
 
-        double normalizedAngle = headingToHive;
+        double candidate1 = headingToHive - 2 * Math.PI;
+        double candidate2 = headingToHive;
+        double candidate3 = headingToHive + 2 * Math.PI;
 
+        double delta1 = candidate1 - robotHeading;
+        double delta2 = candidate2 - robotHeading;
+        double delta3 = candidate3 - robotHeading;
 
-        return turretAngle;
+        double ABSdelta1 = Math.abs( candidate1 - robotHeading );
+        double ABSdelta2 = Math.abs( candidate2 - robotHeading );
+        double ABSdelta3 = Math.abs( candidate3 - robotHeading );
+
+        double smallestValue = Math.min(Math.min(ABSdelta1,ABSdelta2),ABSdelta3);
+
+        if(ABSdelta1 == smallestValue){
+            return delta1;
+        } else if(ABSdelta2 == smallestValue){
+            return delta2;
+        } else {
+            return delta3;
+        }
+
     }
 
 
@@ -52,6 +70,7 @@ public class OdometryAimbot {
 
         distance = Math.sqrt( Math.pow(hivePos[0],2) + Math.pow(hivePos[1],2) );
         headingToHive = Math.atan2( hivePos[1], hivePos[0] );
+        robotHeading = Hardware.yaw;
     }
 
     private static double calculateWithRegression(double x){
