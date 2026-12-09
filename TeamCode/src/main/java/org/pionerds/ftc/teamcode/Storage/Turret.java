@@ -8,6 +8,9 @@ import com.qualcomm.robotcore.hardware.Servo;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.pionerds.ftc.teamcode.Hardware.Odometer;
+import org.pionerds.ftc.teamcode.Storage.OdometryAimbot;
+
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.pionerds.ftc.teamcode.Environment;
 import org.pionerds.ftc.teamcode.Hardware.Hardware;
@@ -193,6 +196,7 @@ public class Turret {
 
             try {
                 // Add the update motor to the OdometryAimbot.java:getDesiredTurretVelocity().
+
             } catch(Exception e) {
                 // Ignore. Aimbot will throw sometimes ~~
             }
@@ -201,9 +205,14 @@ public class Turret {
 
     // Called every tick
     public void updateTurretAngle(){
-        // Make the CRServo swivelServo move in the direction
-        // (-1.0 power or 1.0 power) quickest to get to the angle returned
-        // by OdometryAimbot.java:getDesiredTurretAngle().
+        /* Make the CRServo swivelServo move in the direction
+         (-1.0 power or 1.0 power) quickest to get to the angle returned
+        by OdometryAimbot.java:getDesiredTurretAngle(). */
+
         // Also make sure that it can be called every tick without issue.
+        Math.abs(OdometryAimbot.getDesiredTurretAngleDelta());
+        swivelServo.setPower(-1.00);
+
+
     }
 }
