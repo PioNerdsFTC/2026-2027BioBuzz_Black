@@ -10,9 +10,10 @@ import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
 public class OdometryAimbot {
     private static double distance;
     private static double turretAngle;
+    private static double turretAngleToTarget;
     private static double headingToHive;
     private static double robotHeading;
-    private static final double TICKS_PER_RAD = 1.00;
+    private static final double TURRET_GEAR_RATIO = 1.0;
     private static final double minMotorTurn = (-2.0 * Math.PI);
     private static final double maxMotorTurn = (2.0 * Math.PI);
     private static boolean usingAimbot = false;
@@ -25,6 +26,8 @@ public class OdometryAimbot {
             sharedEncoderPort = Hardware.mapping.getMotor(Environment.Capabilities.sharedEncoderForTurretSwivelName);
         });
 
+        Scheduler.addTask(obj -> fetchData());
+
         turretAngle = 0.00;
     }
 
@@ -33,28 +36,28 @@ public class OdometryAimbot {
             return 0.00;
         }
 
-        double candidate1 = headingToHive - 2 * Math.PI;
-        double candidate2 = headingToHive;
-        double candidate3 = headingToHive + 2 * Math.PI;
+        updateTurretAngleFromEncoder();
+        return normalizeAngle(turretAngleToTarget - turretAngle);
+    }
 
-        double delta1 = candidate1 - robotHeading;
-        double delta2 = candidate2 - robotHeading;
-        double delta3 = candidate3 - robotHeading;
+    private static double normalizeAngle(double angle){
+        double twoPi = 2.0 * Math.PI;
 
-        double ABSdelta1 = Math.abs( candidate1 - robotHeading );
-        double ABSdelta2 = Math.abs( candidate2 - robotHeading );
-        double ABSdelta3 = Math.abs( candidate3 - robotHeading );
+        angle %= twoPi;
+        if(angle > Math.PI) angle -= twoPi;
+        if(angle < -Math.PI) angle += twoPi;
 
-        double smallestValue = Math.min(Math.min(ABSdelta1,ABSdelta2),ABSdelta3);
+        return angle;
+    }
 
-        if(ABSdelta1 == smallestValue){
-            return delta1;
-        } else if(ABSdelta2 == smallestValue){
-            return delta2;
-        } else {
-            return delta3;
-        }
+    private static void updateTurretAngleFromEncoder(){
+        if(sharedEncoderPort == null) return;
 
+        double ticksPerRev = sharedEncoderPort.getMotorType().getTicksPerRev();
+        if(ticksPerRev <= 0) return;
+
+        double ticksPerRad = (ticksPerRev * TURRET_GEAR_RATIO) / (2.0 * Math.PI);
+        turretAngle = sharedEncoderPort.getCurrentPosition() / ticksPerRad;
     }
 
 
@@ -68,9 +71,13 @@ public class OdometryAimbot {
     public static void fetchData(){
         double[] hivePos = Coordination.retrieveClosestHive();
 
-        distance = Math.sqrt( Math.pow(hivePos[0]-Coordination.x,2) + Math.pow(hivePos[1]-Coordination.y,2) );
-        headingToHive = Math.atan2( hivePos[1]-Coordination.y, hivePos[0]-Coordination.x );
-        robotHeading = Coordination.rotation;
+        double dx = hivePos[0] - Coordination.x;
+        double dy = hivePos[1] - Coordination.y;
+
+        distance = Math.hypot(dx, dy);
+
+        double[] robotFrame = Coordination.fieldToRobot(dx, dy);
+        turretAngleToTarget = Math.atan2(robotFrame[1], robotFrame[0]);
     }
 
     private static double calculateWithRegression(double x){
