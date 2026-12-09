@@ -68,9 +68,9 @@ public class OdometryAimbot {
     public static void fetchData(){
         double[] hivePos = Coordination.retrieveClosestHive();
 
-        distance = Math.sqrt( Math.pow(hivePos[0],2) + Math.pow(hivePos[1],2) );
-        headingToHive = Math.atan2( hivePos[1], hivePos[0] );
-        robotHeading = Hardware.yaw;
+        distance = Math.sqrt( Math.pow(hivePos[0]-Coordination.x,2) + Math.pow(hivePos[1]-Coordination.y,2) );
+        headingToHive = Math.atan2( hivePos[1]-Coordination.y, hivePos[0]-Coordination.x );
+        robotHeading = Coordination.rotation;
     }
 
     private static double calculateWithRegression(double x){
