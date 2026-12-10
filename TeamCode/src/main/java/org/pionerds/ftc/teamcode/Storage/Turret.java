@@ -210,8 +210,7 @@ public class Turret {
         by OdometryAimbot.java:getDesiredTurretAngle(). */
 
         // Also make sure that it can be called every tick without issue.
-        Math.abs(OdometryAimbot.getDesiredTurretAngleDelta());
-        swivelServo.setPower(-1.00);
+        swivelServo.setPower(Math.sqrt(Math.abs(OdometryAimbot.getDesiredTurretAngleDelta())));
 
 
     }
