@@ -37,7 +37,12 @@ public class OdometryAimbot {
         }
 
         updateTurretAngleFromEncoder();
-        return normalizeAngle(turretAngleToTarget - turretAngle);
+
+        double desired = normalizeAngle(turretAngleToTarget);
+
+        desired = Math.max(minMotorTurn, Math.min(maxMotorTurn, desired));
+
+        return desired - turretAngle;
     }
 
     private static double normalizeAngle(double angle){
