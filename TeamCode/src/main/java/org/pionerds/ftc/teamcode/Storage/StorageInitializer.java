@@ -9,27 +9,28 @@ public class StorageInitializer {
     static {
         Scheduler.addTask("init", Obj -> {
             if (Environment.Capabilities.launchers) {
-                Globals.add(
-                    "launcherNectar",
-                    new _Launcher(
-                        "launcherNectar",
-                        "bigLauncher",
-                        "bigHoodAdjust",
+                if (Environment.Capabilities.useTurret) {
+                    Turret turret = new Turret(
+                        "turret",
+                        "turretFlywheel",
+                        "turretHoodAdjust",
                         false
-                    )
-                );
-
-                _Launcher launcherPollen = new _Launcher(
-                    "launcherPollen",
-                    "littleLauncher",
-                    "littleHoodAdjust",
-                    false
-                );
-                Globals.add("launcherPollen", launcherPollen);
-                launcherPollen.registerVelocityControls(
-                    "increase-pollen-speed:down",
-                    "decrease-pollen-speed:down"
-                );
+                    );
+                    Globals.add("launcherPollen", turret);
+                    Globals.add("turret", turret);
+                } else {
+                    _Launcher launcherPollen = new _Launcher(
+                        "launcherPollen",
+                        "littleLauncher",
+                        "littleHoodAdjust",
+                        false
+                    );
+                    Globals.add("launcherPollen", launcherPollen);
+                    launcherPollen.registerVelocityControls(
+                        "increase-pollen-speed:down",
+                        "decrease-pollen-speed:down"
+                    );
+                }
             }
         });
     }

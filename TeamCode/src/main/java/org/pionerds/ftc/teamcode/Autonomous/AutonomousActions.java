@@ -10,17 +10,14 @@ import org.pionerds.ftc.teamcode.Hardware.Odometer;
 import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Globals;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
-import org.pionerds.ftc.teamcode.Storage._Launcher;
+import org.pionerds.ftc.teamcode.Storage.LauncherDevice;
 import org.pionerds.ftc.teamcode.Storage.Storage;
 
 public class AutonomousActions {
 
-    public static boolean isLaunchingNectar;
-    public static double launchingTimeNectar;
     public static boolean isLaunchingPollen;
     public static double launchingTimePollen;
-    public static _Launcher launcherNectar;
-    public static _Launcher launcherPollen;
+    public static LauncherDevice launcherPollen;
 
     public static ElapsedTime elapsedTime;
 
@@ -32,7 +29,6 @@ public class AutonomousActions {
             if (Environment.Parameters.emergencyAuto) return;
 
             try {
-                launcherNectar = Globals.depend("launcherNectar");
                 launcherPollen = Globals.depend("launcherPollen");
             } catch(Exception e) {
                 Logger.error("Launchers not available to Auto; scoring utterly disabled");
@@ -47,56 +43,21 @@ public class AutonomousActions {
     }
 
 
-//    public static void launchNectar() {
-//        if(!Environment.Capabilities.launchers) return;
-//        // Enable the nectar launcher
-//        launcherNectar.enableLauncher();
-//
-//        // Enable the feeding servo for the nectar launcher
-//        Storage.enableNectarServo();
-//    }
-
-
-//    public static void launchNectar(double speed){
-//        if(!Environment.Capabilities.launchers) return;
-//        // Enable the nectar launcher
-//        launcherNectar.enableLauncher(speed);
-//
-//        // Enable the feeding servo for the nectar launcher
-//        Storage.enableNectarServo();
-//    }
-
-//    /** Run the nectar launcher open-loop at a fixed power (autonomous aimbot). */
-//    public static void launchNectarPower(double power){
-//        if(!Environment.Capabilities.launchers) return;
-//        launcherNectar.enableLauncherPower(power);
-//        Storage.enableNectarServo();
-//    }
-
-    public static void stopLaunchingNectar(){
-        if(!Environment.Capabilities.launchers) return;
-        // Disable the nectar launcher
-        launcherNectar.disableLauncher();
-
-        // Disable the feeding servo for the nectar launcher
-        Storage.disableTransfer();
-    }
-
     public static void launchPollen() {
         if(!Environment.Capabilities.launchers) return;
-        // Enable the nectar launcher
+        // Enable the pollen launcher
         launcherPollen.enableLauncher();
 
-        // Enable the feeding servo for the nectar launcher
+        // Enable the feeding servo for the pollen launcher
         Storage.enableTransfer();
     }
 
     public static void launchPollen(double speed) {
         if(!Environment.Capabilities.launchers) return;
-        // Enable the nectar launcher
+        // Enable the pollen launcher
         launcherPollen.enableLauncher(speed);
 
-        // Enable the feeding servo for the nectar launcher
+        // Enable the feeding servo for the pollen launcher
         Storage.enableTransfer();
     }
 
@@ -109,10 +70,10 @@ public class AutonomousActions {
 
     public static void stopLaunchingPollen() {
         if(!Environment.Capabilities.launchers) return;
-        // Disable the nectar launcher
+        // Disable the pollen launcher
         launcherPollen.disableLauncher();
 
-        // Disable the feeding servo for the nectar launcher
+        // Disable the feeding servo for the pollen launcher
         Storage.disableTransfer();
     }
 

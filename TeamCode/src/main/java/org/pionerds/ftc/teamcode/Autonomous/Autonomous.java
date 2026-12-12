@@ -59,7 +59,7 @@ public class Autonomous {
         }
 
         final Kind kind;
-        /** LAUNCH_ON / LAUNCH_POWER / LAUNCH_OFF: "pollen" or "nectar". */
+        /** LAUNCH_ON / LAUNCH_POWER / LAUNCH_OFF: "pollen". */
         final String piece;
         /**
          * LAUNCH_ON: launcher speed, 0 for the launcher's default. LAUNCH_POWER: launcher motor
@@ -464,24 +464,20 @@ public class Autonomous {
 
     /** @param speed launcher speed, or 0 for the launcher's default */
     private static void setLauncher(String piece, boolean on, double speed) {
-        boolean pollen = piece.equals("pollen");
+        if (!piece.equals("pollen")) return;
+        if (AutonomousActions.launcherPollen == null) return;
 
-        if ((pollen ? AutonomousActions.launcherPollen : AutonomousActions.launcherNectar) == null) return;
-
-        if (pollen) {
-            if (!on) AutonomousActions.stopLaunchingPollen();
-            else if (speed > 0) AutonomousActions.launchPollen(speed);
-            else AutonomousActions.launchPollen();
-        }
+        if (!on) AutonomousActions.stopLaunchingPollen();
+        else if (speed > 0) AutonomousActions.launchPollen(speed);
+        else AutonomousActions.launchPollen();
     }
 
     /** Run a launcher open-loop at a fixed power (autonomous aimbot shots). */
     private static void setLauncherPower(String piece, double power) {
-        boolean pollen = piece.equals("pollen");
+        if (!piece.equals("pollen")) return;
+        if (AutonomousActions.launcherPollen == null) return;
 
-        if ((pollen ? AutonomousActions.launcherPollen : AutonomousActions.launcherNectar) == null) return;
-
-        if (pollen) AutonomousActions.launchPollenPower(power);
+        AutonomousActions.launchPollenPower(power);
     }
 
     private static void setIntake(boolean on) {
@@ -505,7 +501,6 @@ public class Autonomous {
         if (AutonomousActions.puppetDriver != null) AutonomousActions.resetMotion();
 
         setLauncher("pollen", false, 0);
-        setLauncher("nectar", false, 0);
 
         intakeRunning = true;
         setIntake(false);

@@ -82,7 +82,7 @@ public class Storage {
         Scheduler.addTask("transfer-down:down", obj -> {
             enableTransferReverse();
             if (Globals.has("launcherPollen")) {
-                _Launcher launcher = (_Launcher) Globals.depend("launcherPollen");
+                LauncherDevice launcher = (LauncherDevice) Globals.depend("launcherPollen");
                 if (launcher != null) launcher.enableLauncher(-20000);
             }
         });
@@ -90,7 +90,7 @@ public class Storage {
         Scheduler.addTask("transfer-down:up", obj -> {
             disableTransfer();
             if (Globals.has("launcherPollen")) {
-                _Launcher launcher = (_Launcher) Globals.depend("launcherPollen");
+                LauncherDevice launcher = (LauncherDevice) Globals.depend("launcherPollen");
                 if (launcher != null) launcher.disableLauncher();
             }
         });

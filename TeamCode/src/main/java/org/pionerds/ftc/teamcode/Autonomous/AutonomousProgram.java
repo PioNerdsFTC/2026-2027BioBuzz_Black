@@ -44,7 +44,7 @@ public class AutonomousProgram {
 
         public final Type type;
 
-        /** SHOOT and AIMBOT: "pollen" or "nectar". */
+        /** SHOOT and AIMBOT: "pollen". */
         public final String piece;
 
         /** SHOOT and AIMBOT: how many pieces to launch. */
@@ -217,7 +217,7 @@ public class AutonomousProgram {
             switch (type) {
                 case "shoot": {
                     String piece = action.getString("piece");
-                    if (!piece.equals("pollen") && !piece.equals("nectar")) {
+                    if (!piece.equals("pollen")) {
                         throw new JSONException(where + " has an unknown game piece '" + piece + "'");
                     }
 
@@ -232,7 +232,7 @@ public class AutonomousProgram {
                 }
                 case "aimbot": {
                     String piece = action.getString("piece");
-                    if (!piece.equals("pollen") && !piece.equals("nectar")) {
+                    if (!piece.equals("pollen")) {
                         throw new JSONException(where + " has an unknown game piece '" + piece + "'");
                     }
 
