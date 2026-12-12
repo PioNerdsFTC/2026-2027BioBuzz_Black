@@ -9,6 +9,7 @@
 	import CalibrationTabs from '$lib/components/calibration/CalibrationTabs.svelte';
 	import OdometerOverlay from '$lib/components/calibration/OdometerOverlay.svelte';
 	import LauncherOverlay from '$lib/components/calibration/LauncherOverlay.svelte';
+	import TurretOverlay from '$lib/components/calibration/TurretOverlay.svelte';
 	import Header from '$lib/components/layout/Header.svelte';
 	import Sidebar from '$lib/components/layout/Sidebar.svelte';
 	import LiveToolbar from '$lib/components/live/LiveToolbar.svelte';
@@ -20,6 +21,8 @@
 	import { calibrator } from '$lib/calibrator.svelte';
 	import { launcherCalibration } from '$lib/launcher.svelte';
 	import { saveLauncherState } from '$lib/launcher';
+	import { turretCalibration } from '$lib/turret.svelte';
+	import { saveTurretState } from '$lib/turret';
 	import { editor } from '$lib/editor.svelte';
 	import { opmode } from '$lib/opmode.svelte';
 	import { robot } from '$lib/robot.svelte';
@@ -41,6 +44,7 @@
 	{@attach persist(() => $state.snapshot(editor.program), saveLocalProgram)}
 	{@attach persist(() => $state.snapshot(calibrator.data), saveCalibration)}
 	{@attach persist(() => $state.snapshot(launcherCalibration.data), saveLauncherState)}
+	{@attach persist(() => $state.snapshot(turretCalibration.data), saveTurretState)}
 >
 	<Header />
 
@@ -65,6 +69,8 @@
 					{#if settings.mode === 'calibration'}
 						{#if calibrator.kind === 'odometer'}
 							<OdometerOverlay />
+						{:else if calibrator.kind === 'turret'}
+							<TurretOverlay />
 						{:else}
 							<LauncherOverlay />
 						{/if}

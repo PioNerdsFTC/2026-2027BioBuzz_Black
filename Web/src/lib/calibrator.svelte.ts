@@ -18,13 +18,15 @@ import {
 import { robot } from './robot.svelte';
 import { StatusMessage } from './status.svelte';
 
-export type CalibrationKind = 'odometer' | 'launcher';
+export type CalibrationKind = 'odometer' | 'launcher' | 'turret';
 
 const CALIBRATION_KIND_KEY = 'calibration-kind';
 
 function storedKind(): CalibrationKind {
 	try {
-		return localStorage.getItem(CALIBRATION_KIND_KEY) === 'launcher' ? 'launcher' : 'odometer';
+		const kind = localStorage.getItem(CALIBRATION_KIND_KEY);
+		if (kind === 'turret') return 'turret';
+		return kind === 'launcher' ? 'launcher' : 'odometer';
 	} catch {
 		return 'odometer';
 	}
