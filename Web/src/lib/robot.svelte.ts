@@ -15,6 +15,16 @@ export type LauncherTelemetry = {
 
 export type LauncherPiece = Piece;
 
+/** Flywheel and swivel telemetry for the turret, broadcast by `Core.java`. */
+export type TurretTelemetry = {
+	target: number;
+	velocity: number;
+	enabled: boolean;
+	angle: number;
+	swivelOffset: number;
+	swivelPosition: number;
+};
+
 function telemetry(value: unknown): LauncherTelemetry {
 	const item = value as Record<string, unknown> | null | undefined;
 	const number = (key: string) =>
@@ -24,6 +34,21 @@ function telemetry(value: unknown): LauncherTelemetry {
 		target: number('target'),
 		velocity: number('velocity'),
 		enabled: item?.enabled === true
+	};
+}
+
+function turretTelemetry(value: unknown): TurretTelemetry {
+	const item = value as Record<string, unknown> | null | undefined;
+	const number = (key: string) =>
+		typeof item?.[key] === 'number' && Number.isFinite(item[key]) ? item[key] : 0;
+
+	return {
+		target: number('target'),
+		velocity: number('velocity'),
+		enabled: item?.enabled === true,
+		angle: number('angle'),
+		swivelOffset: number('swivelOffset'),
+		swivelPosition: number('swivelPosition')
 	};
 }
 
@@ -44,6 +69,15 @@ class RobotConnection {
 	/** Live flywheel telemetry for the pollen launcher; zero until the robot reports. */
 	launcher = $state<Record<LauncherPiece, LauncherTelemetry>>({
 		pollen: { target: 0, velocity: 0, enabled: false }
+	});
+	/** Live flywheel and swivel telemetry for the turret; zero until the robot reports. */
+	turret = $state<TurretTelemetry>({
+		target: 0,
+		velocity: 0,
+		enabled: false,
+		angle: 0.5,
+		swivelOffset: 0,
+		swivelPosition: 0
 	});
 	/** False until a valid position arrives, and while Coordination reports no position (-1). */
 	hasPose = $state(false);
@@ -156,6 +190,12 @@ class RobotConnection {
 				this.launcher = {
 					pollen: telemetry(payload?.pollen)
 				};
+			}
+
+			if (message.type === 'turret') {
+				const payload = JSON.parse(message.payload);
+
+				this.turret = turretTelemetry(payload);
 			}
 		} catch (error) {
 			console.warn('Ignoring malformed dashboard message', data, error);
