@@ -25,6 +25,11 @@ public class DriverConfigurations {
             driver1 = new Driver(Globals.depend("gamepad1"))
                     .addControl(DriverInput.DPAD_UP,DriverAction.LID_UP,true)
                     .addControl(DriverInput.DPAD_DOWN, DriverAction.LID_DOWN, true)
+                    .addControl(
+                            DriverInput.LEFT_BUMPER,
+                            DriverAction.TOGGLE_FLOWER,
+                            true
+                    )
             ;
 
                 //.addControl(DriverInput.A, DriverAction.TRIGGER_INTAKE, true)
@@ -64,17 +69,17 @@ public class DriverConfigurations {
                             DriverInput.LEFT_BUMPER,
                             DriverAction.TRIGGER_RESET,
                            true
-                    );
-                    /*.addControl(
-                            DriverInput.DPAD_UP,
+                    )
+                    .addControl(
+                            DriverInput.RIGHT_BUMPER,
                             DriverAction.INCREASE_POLLEN_SPEED,
                             true
                     )
                     .addControl(
-                            DriverInput.DPAD_DOWN,
+                            DriverInput.LEFT_BUMPER,
                             DriverAction.DECREASE_POLLEN_SPEED,
                             true
-                    )*/
+                    );
 
             Globals.add("driver1", driver1);
             Globals.add("driver2", driver2);

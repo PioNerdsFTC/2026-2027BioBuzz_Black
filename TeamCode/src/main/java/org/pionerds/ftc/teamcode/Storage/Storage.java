@@ -5,7 +5,6 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 
-import java.util.ArrayList;
 import org.pionerds.ftc.teamcode.Hardware.Hardware;
 import org.pionerds.ftc.teamcode.Orchestration.Globals;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
@@ -13,7 +12,8 @@ import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
 public class Storage {
 
     private static DcMotorEx intake0;
-    private static DcMotorEx transfer0;
+    private static CRServo transfer0;
+    private static CRServo transfer1;
     private static Servo flowerServo0;
     private static Servo flowerServo1;
     private static CRServo servoLid0;
@@ -27,12 +27,13 @@ public class Storage {
         Scheduler.addTask("init", obj -> {
             intake0 = Hardware.mapping.getMotor("intake0");
             if (intake0 != null) intake0.setDirection(
-                    DcMotorSimple.Direction.REVERSE
+                    DcMotorSimple.Direction.FORWARD
             );
-            transfer0 = Hardware.mapping.getMotor("transfer0");
-            if (transfer0 != null) transfer0.setDirection(
-                DcMotorSimple.Direction.REVERSE
-            );
+
+            transfer0 = Hardware.mapping.getContinuousServo("littleLaunchFeed0", DcMotorSimple.Direction.REVERSE);
+            transfer1 = Hardware.mapping.getContinuousServo("littleLaunchFeed1", DcMotorSimple.Direction.FORWARD);
+
+
             flowerServo0 = Hardware.mapping.getServoMotor(
                 "flowerServo0"
             );
@@ -80,28 +81,34 @@ public class Storage {
 
         Scheduler.addTask("transfer-down:down", obj -> {
             enableTransferReverse();
-            ((_Launcher) Globals.depend("launcherPollen")).enableLauncher(-20000);
+            if (Globals.has("launcherPollen")) {
+                _Launcher launcher = (_Launcher) Globals.depend("launcherPollen");
+                if (launcher != null) launcher.enableLauncher(-20000);
+            }
         });
 
         Scheduler.addTask("transfer-down:up", obj -> {
             disableTransfer();
-            ((_Launcher) Globals.depend("launcherPollen")).disableLauncher();
+            if (Globals.has("launcherPollen")) {
+                _Launcher launcher = (_Launcher) Globals.depend("launcherPollen");
+                if (launcher != null) launcher.disableLauncher();
+            }
         });
 
         Scheduler.addTask("lid-up:down", obj -> {
-            servoLid1.setPower(1.00);
+            if (servoLid1 != null) servoLid1.setPower(1.00);
         });
 
         Scheduler.addTask("lid-up:up", obj -> {
-            servoLid1.setPower(0.00);
+            if (servoLid1 != null) servoLid1.setPower(0.00);
         });
 
         Scheduler.addTask("lid-down:down", obj -> {
-            servoLid1.setPower(-1.00);
+            if (servoLid1 != null) servoLid1.setPower(-1.00);
         });
 
         Scheduler.addTask("lid-down:up", obj -> {
-            servoLid1.setPower(0.00);
+            if (servoLid1 != null) servoLid1.setPower(0.00);
         });
 
         Scheduler.addTask("toggle-flower:down", obj -> {
@@ -109,6 +116,13 @@ public class Storage {
             else enableFlowerServo();
 
             toggledFlowerServo[0] = !toggledFlowerServo[0];
+        });
+
+        Scheduler.addTask("exit", obj -> {
+            disableIntake();
+            disableTransfer();
+            if (servoLid1 != null) servoLid1.setPower(0.00);
+            disableFlowerServo();
         });
     }
 
@@ -129,14 +143,17 @@ public class Storage {
 
     public static void enableTransfer() {
         if (transfer0 != null) transfer0.setPower(1.0);
+        if (transfer1 != null) transfer1.setPower(1.0);
     }
 
     public static void enableTransferReverse() {
         if (transfer0 != null) transfer0.setPower(-1.0);
+        if (transfer1 != null) transfer1.setPower(-1.0);
     }
 
     public static void disableTransfer() {
         if (transfer0 != null) transfer0.setPower(0.0);
+        if (transfer1 != null) transfer1.setPower(0.0);
     }
 
     public static void enableFlowerServo() {
@@ -145,7 +162,7 @@ public class Storage {
     }
 
     public static void disableFlowerServo() {
-        if (flowerServo0 != null) flowerServo0.setPosition(0.62);
+        if (flowerServo0 != null) flowerServo0.setPosition(0.5);
         //if (flowerServo1 != null) flowerServo1.setPower(UNKNOWN);
     }
 

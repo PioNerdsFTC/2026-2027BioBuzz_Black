@@ -472,10 +472,6 @@ public class Autonomous {
             if (!on) AutonomousActions.stopLaunchingPollen();
             else if (speed > 0) AutonomousActions.launchPollen(speed);
             else AutonomousActions.launchPollen();
-        } else {
-            if (!on) AutonomousActions.stopLaunchingNectar();
-            else if (speed > 0) AutonomousActions.launchNectar(speed);
-            else AutonomousActions.launchNectar();
         }
     }
 
@@ -486,7 +482,6 @@ public class Autonomous {
         if ((pollen ? AutonomousActions.launcherPollen : AutonomousActions.launcherNectar) == null) return;
 
         if (pollen) AutonomousActions.launchPollenPower(power);
-        else AutonomousActions.launchNectarPower(power);
     }
 
     private static void setIntake(boolean on) {

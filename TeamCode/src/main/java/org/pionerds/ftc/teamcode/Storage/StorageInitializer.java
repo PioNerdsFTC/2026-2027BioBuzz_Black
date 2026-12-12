@@ -23,7 +23,7 @@ public class StorageInitializer {
                     "launcherPollen",
                     "littleLauncher",
                     "littleHoodAdjust",
-                    true
+                    false
                 );
                 Globals.add("launcherPollen", launcherPollen);
                 launcherPollen.registerVelocityControls(

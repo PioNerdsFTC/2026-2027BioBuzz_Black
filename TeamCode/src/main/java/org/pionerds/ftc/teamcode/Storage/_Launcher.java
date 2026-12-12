@@ -63,7 +63,7 @@ public class _Launcher {
                 if(this.name.equals("launcherNectar")){
                     //enableLauncher(0);
                 } else {
-                    enableLauncher(1020);
+                    enableLauncher(tempOverrideSpeed);
                 }
             }
 
@@ -98,6 +98,7 @@ public class _Launcher {
     }*/
 
     private double overrideLaunchSpeed = 0.00;
+    private double tempOverrideSpeed = 1140.00;
     private boolean hasOverrideLaunchSpeed = false;
 
     /** When non-null, the launcher runs open-loop at this power instead of the aimbot velocity. */
@@ -165,11 +166,13 @@ public class _Launcher {
     }
 
     public void increaseLaunchVelocity() {
-        setOverrideLaunchSpeed(overrideLaunchSpeed + LAUNCH_VELOCITY_STEP);
+        tempOverrideSpeed += 5.00;
+        Logger.log("LAUNCH SPEED IS NOW: "+tempOverrideSpeed);
     }
 
     public void decreaseLaunchVelocity() {
-        setOverrideLaunchSpeed(overrideLaunchSpeed - LAUNCH_VELOCITY_STEP);
+        tempOverrideSpeed -= 5.00;
+        Logger.log("LAUNCH SPEED IS NOW: "+tempOverrideSpeed);
     }
 
     public double getLaunchVelocity() {

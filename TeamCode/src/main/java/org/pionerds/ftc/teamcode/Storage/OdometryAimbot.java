@@ -11,8 +11,7 @@ public class OdometryAimbot {
     private static double distance;
     private static double turretAngle;
     private static double turretAngleToTarget;
-    private static double headingToHive;
-    private static double robotHeading;
+    private static double turretZero;
     private static final double TURRET_GEAR_RATIO = 1.0;
     private static final double minMotorTurn = (-2.0 * Math.PI);
     private static final double maxMotorTurn = (2.0 * Math.PI);
@@ -23,16 +22,34 @@ public class OdometryAimbot {
 
     static{
         Scheduler.addTask("init", (obj)->{
+            turretZero = 0.00;
+            turretAngle = 0.00;
+            turretAngleToTarget = 0.00;
+            distance = 0.00;
+
             sharedEncoderPort = Hardware.mapping.getMotor(Environment.Capabilities.sharedEncoderForTurretSwivelName);
+            // Assumes the turret is centered/forward at init.
+            if (sharedEncoderPort != null) {
+                turretZero = sharedEncoderPort.getCurrentPosition();
+            }
         });
 
         Scheduler.addTask(obj -> fetchData());
+
+        Scheduler.addTask("exit", obj -> {
+            usingAimbot = false;
+            distance = 0.00;
+            turretAngle = 0.00;
+            turretAngleToTarget = 0.00;
+            turretZero = 0.00;
+            sharedEncoderPort = null;
+        });
 
         turretAngle = 0.00;
     }
 
     public static double getDesiredTurretAngleDelta(){
-        if(!usingAimbot){
+        if(!usingAimbot || sharedEncoderPort == null){
             return 0.00;
         }
 
@@ -62,7 +79,7 @@ public class OdometryAimbot {
         if(ticksPerRev <= 0) return;
 
         double ticksPerRad = (ticksPerRev * TURRET_GEAR_RATIO) / (2.0 * Math.PI);
-        turretAngle = sharedEncoderPort.getCurrentPosition() / ticksPerRad;
+        turretAngle = (sharedEncoderPort.getCurrentPosition() - turretZero) / ticksPerRad;
     }
 
 
@@ -74,6 +91,9 @@ public class OdometryAimbot {
 
 
     public static void fetchData(){
+        if (Coordination.x < 0 || Coordination.y < 0 ||
+                !Double.isFinite(Coordination.x) || !Double.isFinite(Coordination.y)) return;
+
         double[] hivePos = Coordination.retrieveClosestHive();
 
         double dx = hivePos[0] - Coordination.x;

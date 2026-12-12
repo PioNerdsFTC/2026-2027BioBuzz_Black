@@ -64,10 +64,7 @@ public class Turret {
         UUID toggleLauncher = Scheduler.addTask("toggle-turret-flywheel:down", obj -> {
             if (launcherToggled[0]){
                 disableLauncher();
-                return;
-            }
-
-            if (this.name.equals("launcherNectar")){
+            } else if (this.name.equals("launcherNectar")){
 //                enableLauncher(0);
             } else {
                 enableLauncher(1020);
@@ -85,6 +82,9 @@ public class Turret {
         exit.set(
                 Scheduler.addTask("exit", obj -> {
                     //Scheduler.removeTask(rightTrigger);
+                    disableLauncher();
+                    if (launchMotor != null) launchMotor.setVelocity(0.00);
+                    if (swivelServo != null) swivelServo.setPower(0.00);
                     Scheduler.removeTask(toggleLauncher);
                     Scheduler.removeTask(updateLauncher);
                     Scheduler.removeTask(exit.get());
@@ -105,12 +105,13 @@ public class Turret {
 
     public void enableLauncher() {
         isEnabled = true;
+        overrideLaunchSpeed = 0.00;
+        hasOverrideLaunchSpeed = false;
     }
 
     public void enableLauncher(double speed) {
         isEnabled = true;
-        overrideLaunchSpeed = speed;
-        hasOverrideLaunchSpeed = true;
+        setOverrideLaunchSpeed(speed);
     }
 
     public void disableLauncher() {
@@ -185,21 +186,22 @@ public class Turret {
             return;
         }
 
-        if (Environment.Capabilities.vision || Environment.Capabilities.aimbotEnabled) {
-            if (hasOverrideLaunchSpeed) {
-                // Logger.log("LAUNCH VELOCITY SET TO: "+overrideLaunchSpeed);
-                launchMotor.setVelocity(overrideLaunchSpeed);
-                return;
-            }
+        if (hasOverrideLaunchSpeed) {
+            // Logger.log("LAUNCH VELOCITY SET TO: "+overrideLaunchSpeed);
+            launchMotor.setVelocity(overrideLaunchSpeed);
+            return;
+        }
 
-            
+        if (!(Environment.Capabilities.vision || Environment.Capabilities.aimbotEnabled)) {
+            launchMotor.setVelocity(0.00);
+            return;
+        }
 
-            try {
-                // Add the update motor to the OdometryAimbot.java:getDesiredTurretVelocity().
+        try {
+            // Add the update motor to the OdometryAimbot.java:getDesiredTurretVelocity().
 
-            } catch(Exception e) {
-                // Ignore. Aimbot will throw sometimes ~~
-            }
+        } catch(Exception e) {
+            // Ignore. Aimbot will throw sometimes ~~
         }
     }
 

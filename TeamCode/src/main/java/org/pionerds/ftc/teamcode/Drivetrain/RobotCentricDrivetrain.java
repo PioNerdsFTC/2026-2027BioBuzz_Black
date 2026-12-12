@@ -83,8 +83,8 @@ public class RobotCentricDrivetrain {
     private static double yaw = 0.00;
 
     private static void fetchRequestedMovement() {
-        axial = driver.leftStickY();
-        lateral = driver.leftStickX();
+        axial = -driver.leftStickY();
+        lateral = -driver.leftStickX();
         yaw = driver.rightStickX();
     }
 
