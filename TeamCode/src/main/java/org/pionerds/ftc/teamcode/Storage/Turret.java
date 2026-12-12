@@ -1,6 +1,5 @@
 package org.pionerds.ftc.teamcode.Storage;
 
-import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -8,22 +7,17 @@ import com.qualcomm.robotcore.hardware.Servo;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
-import org.pionerds.ftc.teamcode.Hardware.Odometer;
-import org.pionerds.ftc.teamcode.Storage.OdometryAimbot;
-
-import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.pionerds.ftc.teamcode.Environment;
 import org.pionerds.ftc.teamcode.Hardware.Hardware;
 import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
-import org.pionerds.ftc.teamcode.Vision.Vision;
 
 public class Turret {
 
     private String name;
     private DcMotorEx launchMotor;
     private Servo hoodServo;
-    private CRServo swivelServo;
+    private DcMotorEx swivelMotor;
 
     private boolean isEnabled = false;
 
@@ -46,13 +40,23 @@ public class Turret {
         if (launchMotor != null && reverseDirection) launchMotor.setDirection(
                 DcMotorSimple.Direction.REVERSE
         );
-        swivelServo = Hardware.mapping.getContinuousServo("swivelServo", DcMotorSimple.Direction.FORWARD);
+
+        swivelMotor = Hardware.mapping.getMotor("swivelMotor");
+        if (swivelMotor != null && reverseDirection) swivelMotor.setDirection(
+                DcMotorSimple.Direction.FORWARD
+        );
 
         //hoodServo = Hardware.mapping.getServoMotor(launchServoName);
 
         if (launchMotor != null) {
             launchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
             launchMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        }
+
+        if (swivelMotor != null) {
+            swivelMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+            swivelMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+            swivelMotor.setTargetPositionTolerance(5);
         }
 
         /*UUID rightTrigger = Scheduler.addTask("right-trigger", trigger -> {
@@ -84,7 +88,7 @@ public class Turret {
                     //Scheduler.removeTask(rightTrigger);
                     disableLauncher();
                     if (launchMotor != null) launchMotor.setVelocity(0.00);
-                    if (swivelServo != null) swivelServo.setPower(0.00);
+                    if (swivelMotor != null) swivelMotor.setVelocity(0.00);
                     Scheduler.removeTask(toggleLauncher);
                     Scheduler.removeTask(updateLauncher);
                     Scheduler.removeTask(exit.get());
@@ -193,7 +197,7 @@ public class Turret {
         }
 
         if (!(Environment.Capabilities.vision || Environment.Capabilities.aimbotEnabled)) {
-            launchMotor.setVelocity(0.00);
+            launchMotor.setVelocity(OdometryAimbot.getTurretFlywheelSpeed());
             return;
         }
 
@@ -206,13 +210,15 @@ public class Turret {
     }
 
     // Called every tick
-    public void updateTurretAngle(){
+    public void updateTurretSwivel(){
         /* Make the CRServo swivelServo move in the direction
          (-1.0 power or 1.0 power) quickest to get to the angle returned
         by OdometryAimbot.java:getDesiredTurretAngle(). */
 
         // Also make sure that it can be called every tick without issue.
-        swivelServo.setPower(Math.sqrt(Math.abs(OdometryAimbot.getDesiredTurretAngleDelta())));
+        swivelMotor.setTargetPosition(OdometryAimbot.getTurretSwivelTicks());
+        swivelMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        swivelMotor.setVelocity(1000);
 
 
     }
