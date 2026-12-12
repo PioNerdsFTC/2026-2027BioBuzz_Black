@@ -12,7 +12,7 @@ import org.pionerds.ftc.teamcode.Hardware.Hardware;
 import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
 
-public class Turret {
+public class Turret implements LauncherDevice {
 
     private String name;
     private DcMotorEx launchMotor;
@@ -28,6 +28,10 @@ public class Turret {
 
     private double[] launcherOffsetFromCamera = new double[2];
     private double hiveHeightMeters = 1.4605;
+
+    private double hoodPosition = 0.5;
+    private int swivelOffsetTicks = 0;
+    private Double powerOverride = null;
 
     public Turret(
             String name,
@@ -46,7 +50,8 @@ public class Turret {
                 DcMotorSimple.Direction.FORWARD
         );
 
-        //hoodServo = Hardware.mapping.getServoMotor(launchServoName);
+        hoodServo = Hardware.mapping.getServoMotor(launchServoName);
+        if (hoodServo != null) hoodServo.setPosition(hoodPosition);
 
         if (launchMotor != null) {
             launchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
@@ -68,8 +73,6 @@ public class Turret {
         UUID toggleLauncher = Scheduler.addTask("toggle-turret-flywheel:down", obj -> {
             if (launcherToggled[0]){
                 disableLauncher();
-            } else if (this.name.equals("launcherNectar")){
-//                enableLauncher(0);
             } else {
                 enableLauncher(1020);
             }
@@ -107,25 +110,67 @@ public class Turret {
     private double overrideLaunchSpeed = 0.00;
     private boolean hasOverrideLaunchSpeed = false;
 
+    @Override
     public void enableLauncher() {
         isEnabled = true;
         overrideLaunchSpeed = 0.00;
         hasOverrideLaunchSpeed = false;
+        powerOverride = null;
     }
 
+    @Override
     public void enableLauncher(double speed) {
         isEnabled = true;
         setOverrideLaunchSpeed(speed);
+        powerOverride = null;
     }
 
+    @Override
+    public void enableLauncherPower(double power) {
+        isEnabled = true;
+        hasOverrideLaunchSpeed = false;
+        powerOverride = Math.max(0.0, Math.min(1.0, power));
+    }
+
+    @Override
     public void disableLauncher() {
         isEnabled = false;
         overrideLaunchSpeed = 0.00;
         hasOverrideLaunchSpeed = false;
+        powerOverride = null;
     }
 
+    @Override
     public boolean isEnabled() {
         return isEnabled;
+    }
+
+    public void setHoodPosition(double position) {
+        hoodPosition = Math.max(0.0, Math.min(1.0, position));
+        if (hoodServo != null) hoodServo.setPosition(hoodPosition);
+    }
+
+    public double getHoodPosition() {
+        return hoodPosition;
+    }
+
+    public void setSwivelOffsetTicks(int offset) {
+        swivelOffsetTicks = Math.max(-500, Math.min(500, offset));
+    }
+
+    public int getSwivelOffsetTicks() {
+        return swivelOffsetTicks;
+    }
+
+    public int getSwivelPositionTicks() {
+        if (swivelMotor == null) return 0;
+        return swivelMotor.getCurrentPosition();
+    }
+
+    @Override
+    public double getMeasuredVelocity() {
+        if (launchMotor == null) return 0;
+        return launchMotor.getVelocity();
     }
 
     /**
@@ -162,6 +207,7 @@ public class Turret {
         setOverrideLaunchSpeed(overrideLaunchSpeed - LAUNCH_VELOCITY_STEP);
     }
 
+    @Override
     public double getLaunchVelocity() {
         return overrideLaunchSpeed;
     }
@@ -187,6 +233,11 @@ public class Turret {
         if (!isEnabled) {
             // Logger.log("LAUNCH VELOCITY SET TO: 0.00");
             launchMotor.setVelocity(0.00);
+            return;
+        }
+
+        if (powerOverride != null) {
+            launchMotor.setPower(powerOverride);
             return;
         }
 
@@ -216,7 +267,7 @@ public class Turret {
         by OdometryAimbot.java:getDesiredTurretAngle(). */
 
         // Also make sure that it can be called every tick without issue.
-        swivelMotor.setTargetPosition(OdometryAimbot.getTurretSwivelTicks());
+        swivelMotor.setTargetPosition(OdometryAimbot.getTurretSwivelTicks() + swivelOffsetTicks);
         swivelMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         swivelMotor.setVelocity(1000);
 

@@ -14,7 +14,7 @@ import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
 import org.pionerds.ftc.teamcode.Vision.Vision;
 
-public class _Launcher {
+public class _Launcher implements LauncherDevice {
 
     private String name;
     private DcMotorEx launchMotor;
@@ -60,11 +60,7 @@ public class _Launcher {
                 disableLauncher();
             }
             else {
-                if(this.name.equals("launcherNectar")){
-                    //enableLauncher(0);
-                } else {
-                    enableLauncher(tempOverrideSpeed);
-                }
+                enableLauncher(tempOverrideSpeed);
             }
 
             launcherToggled[0] = !launcherToggled[0];
@@ -104,11 +100,13 @@ public class _Launcher {
     /** When non-null, the launcher runs open-loop at this power instead of the aimbot velocity. */
     private Double powerOverride = null;
 
+    @Override
     public void enableLauncher() {
         isEnabled = true;
         powerOverride = null;
     }
 
+    @Override
     public void enableLauncher(double speed) {
         isEnabled = true;
         overrideLaunchSpeed = speed;
@@ -122,12 +120,14 @@ public class _Launcher {
      *
      * @param power motor power, 0-1
      */
+    @Override
     public void enableLauncherPower(double power) {
         isEnabled = true;
         hasOverrideLaunchSpeed = false;
         powerOverride = Math.max(0.0, Math.min(1.0, power));
     }
 
+    @Override
     public void disableLauncher() {
         isEnabled = false;
         overrideLaunchSpeed = 0.00;
@@ -135,6 +135,7 @@ public class _Launcher {
         powerOverride = null;
     }
 
+    @Override
     public boolean isEnabled() {
         return isEnabled;
     }
@@ -175,11 +176,13 @@ public class _Launcher {
         Logger.log("LAUNCH SPEED IS NOW: "+tempOverrideSpeed);
     }
 
+    @Override
     public double getLaunchVelocity() {
         return overrideLaunchSpeed;
     }
 
     /** The motor's measured velocity, in encoder ticks per second. */
+    @Override
     public double getMeasuredVelocity() {
         if (launchMotor == null) return 0;
 
