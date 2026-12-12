@@ -92,11 +92,11 @@ public class Driver {
     }
 
     public double leftStickX() {
-        return Math.signum(gamepad.left_stick_x) * (Environment.Capabilities.isOppositeDriveTele ? -1 : 1) * Math.pow(gamepad.left_stick_x,2);
+        return Math.signum(gamepad.left_stick_x) * (Environment.Capabilities.isOppositeDriveTele ? -1 : 1) * Math.pow(gamepad.left_stick_x,4);
     }
 
     public double leftStickY() {
-        return -1 * Math.signum(gamepad.left_stick_y) * (Environment.Capabilities.isOppositeDriveTele ? -1 : 1) * Math.pow(gamepad.left_stick_y,2);
+        return -1 * Math.signum(gamepad.left_stick_y) * (Environment.Capabilities.isOppositeDriveTele ? -1 : 1) * Math.pow(gamepad.left_stick_y,4);
     }
 
     public double rightStickX() {

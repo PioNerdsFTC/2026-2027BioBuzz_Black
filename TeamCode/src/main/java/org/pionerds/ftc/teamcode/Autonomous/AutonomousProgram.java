@@ -39,7 +39,9 @@ public class AutonomousProgram {
             SHOOT,
             AIMBOT,
             INTAKE,
-            WAIT
+            WAIT,
+            FLOWER_ON,
+            FLOWER_OFF
         }
 
         public final Type type;
@@ -259,6 +261,12 @@ public class AutonomousProgram {
                 case "wait":
                     actions.add(new Action(Action.Type.WAIT, null, 0, duration(action, where)));
                     break;
+                case "flower_on":
+                    actions.add(new Action(Action.Type.FLOWER_ON, null, 0, 0));
+                    break;
+                case "flower_off":
+                    actions.add(new Action(Action.Type.FLOWER_OFF, null, 0, 0));
+                    break;
                 default:
                     throw new JSONException(where + " has an unknown action '" + type + "'");
             }
@@ -291,6 +299,12 @@ public class AutonomousProgram {
                     break;
                 case WAIT:
                     json.put("type", "wait").put("duration", action.value);
+                    break;
+                case FLOWER_ON:
+                    json.put("type", "flower_on");
+                    break;
+                case FLOWER_OFF:
+                    json.put("type", "flower_off");
                     break;
             }
 

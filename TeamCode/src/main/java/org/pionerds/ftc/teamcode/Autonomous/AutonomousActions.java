@@ -96,6 +96,14 @@ public class AutonomousActions {
         Storage.disableIntake();
     }
 
+    public static void enableFlowerLoader(){
+        Storage.enableFlowerServo();
+    }
+
+    public static void disableFlowerLoader(){
+        Storage.disableFlowerServo();
+    }
+
 
     /*
      * Motion control. Translation runs a PID on the straight-line distance to the waypoint and
