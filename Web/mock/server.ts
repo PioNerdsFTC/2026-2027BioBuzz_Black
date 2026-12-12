@@ -49,6 +49,16 @@ let healthy = process.env.MOCK_UNHEALTHY !== '1';
 let autonomousProgram: unknown = { units: 'cm', start: null, startActions: [], waypoints: [] };
 let positionOverride: (Position & { until: number }) | null = null;
 
+const launcherState = { target: 0, velocity: 0, enabled: false };
+const turretState = {
+	target: 0,
+	velocity: 0,
+	enabled: false,
+	angle: 0.5,
+	swivelOffset: 0,
+	swivelPosition: 0
+};
+
 const startedAt = Date.now();
 
 const MIME_TYPES: Record<string, string> = {
@@ -332,6 +342,67 @@ const httpServer = Bun.serve({
 			return textResponse('ok');
 		}
 
+		if (pathname === `${ROUTE_PREFIX}/api/launcher`) {
+			if (request.method !== 'POST') return textResponse('POST only', 405);
+
+			const body = await readJson(request);
+
+			if (body.stop === true) {
+				launcherState.enabled = false;
+				launcherState.target = 0;
+				launcherState.velocity = 0;
+			} else {
+				if (!inRange(body.speed, 0, 3000)) {
+					return textResponse('Launcher speed is out of range', 400);
+				}
+
+				launcherState.target = body.speed;
+				launcherState.enabled = true;
+				launcherState.velocity = body.speed;
+			}
+
+			return jsonResponse(launcherState);
+		}
+
+		if (pathname === `${ROUTE_PREFIX}/api/turret`) {
+			if (request.method !== 'POST') return textResponse('POST only', 405);
+
+			const body = await readJson(request);
+
+			if (body.stop === true) {
+				turretState.enabled = false;
+				turretState.target = 0;
+				turretState.velocity = 0;
+			} else if (body.speed !== undefined) {
+				if (!inRange(body.speed, 0, 3000)) {
+					return textResponse('Turret speed is out of range', 400);
+				}
+
+				turretState.target = body.speed;
+				turretState.enabled = true;
+				turretState.velocity = body.speed;
+			}
+
+			if (body.angle !== undefined) {
+				if (!inRange(body.angle, 0, 1)) {
+					return textResponse('Turret angle is out of range', 400);
+				}
+
+				turretState.angle = body.angle;
+			}
+
+			if (body.swivelOffset !== undefined) {
+				if (!inRange(body.swivelOffset, -500, 500)) {
+					return textResponse('Turret swivel offset is out of range', 400);
+				}
+
+				turretState.swivelOffset = Math.round(body.swivelOffset);
+				turretState.swivelPosition = turretState.swivelOffset;
+			}
+
+			return jsonResponse(turretState);
+		}
+
 		// Mock controls, handy for exercising the dashboard UI manually.
 		if (pathname === `${ROUTE_PREFIX}/api/mock/health` && request.method === 'POST') {
 			const body = await readJson(request);
@@ -428,6 +499,8 @@ const wsServer = Bun.serve({
 
 					// Give the dashboard something immediately instead of waiting for the next tick.
 					broadcastPosition(currentPosition());
+					broadcast('launcher', JSON.stringify({ pollen: launcherState }));
+					broadcast('turret', JSON.stringify(turretState));
 					sendLog({ type: 'info', tag: 'Core', msg: 'Subscribed to dashboard namespace' });
 				}
 
@@ -497,11 +570,11 @@ function programError(body: unknown): string | null {
 		for (const action of actions as Record<string, unknown>[]) {
 			const valid =
 				(action?.type === 'shoot' &&
-					['pollen', 'nectar'].includes(action.piece as string) &&
+					action.piece === 'pollen' &&
 					inRange(action.count, 1, 8) &&
 					inRange(action.speed, 0, 30000)) ||
 				(action?.type === 'aimbot' &&
-					['pollen', 'nectar'].includes(action.piece as string) &&
+					action.piece === 'pollen' &&
 					inRange(action.count, 1, 8) &&
 					inRange(action.power, 0, 1)) ||
 				(action?.type === 'intake' && inRange(action.duration, 0, 30000)) ||
@@ -558,6 +631,9 @@ function numberOr(value: unknown, fallback: number): number {
 }
 
 setInterval(() => {
+	broadcast('launcher', JSON.stringify({ pollen: launcherState }));
+	broadcast('turret', JSON.stringify(turretState));
+
 	if (positionOverride) return;
 	broadcastPosition(simulatedPosition());
 }, POSITION_INTERVAL_MS);
