@@ -73,9 +73,9 @@ centimetres on a 365.75 cm square field, headings in radians):
 }
 ```
 
-Action types: `shoot` (`piece`: `pollen`, `nectar`; `count` 1–8;
+Action types: `shoot` (`piece`: `pollen`; `count` 1–8;
 launcher `speed` 0–30000, 0 for the launcher's default), `aimbot` (`piece`:
-`pollen`, `nectar`; `count` 1–8; launcher `power` 0–1, no angle), `intake`
+`pollen`; `count` 1–8; launcher `power` 0–1, no angle), `intake`
 (`duration` ms) and `wait` (`duration` ms, at most 30000). The start and each
 waypoint may also have an optional `rotation` heading in radians; omit it to
 keep the current heading. Programs without a `units` field are treated as

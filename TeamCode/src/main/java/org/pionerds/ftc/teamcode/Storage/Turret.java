@@ -84,6 +84,10 @@ public class Turret implements LauncherDevice {
             this.updateLaunchVelocity();
         });
 
+        UUID updateSwivel = Scheduler.addTask(obj -> {
+            this.updateTurretSwivel();
+        });
+
         AtomicReference<UUID> exit = new AtomicReference<>();
 
         exit.set(
@@ -94,6 +98,7 @@ public class Turret implements LauncherDevice {
                     if (swivelMotor != null) swivelMotor.setVelocity(0.00);
                     Scheduler.removeTask(toggleLauncher);
                     Scheduler.removeTask(updateLauncher);
+                    Scheduler.removeTask(updateSwivel);
                     Scheduler.removeTask(exit.get());
                 })
         );
@@ -267,6 +272,7 @@ public class Turret implements LauncherDevice {
         by OdometryAimbot.java:getDesiredTurretAngle(). */
 
         // Also make sure that it can be called every tick without issue.
+        if (swivelMotor == null) return;
         swivelMotor.setTargetPosition(OdometryAimbot.getTurretSwivelTicks() + swivelOffsetTicks);
         swivelMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         swivelMotor.setVelocity(1000);
