@@ -11,10 +11,7 @@
 		bearing,
 		distance,
 		CELL_LABELS,
-		PIECE_DOTS,
-		PIECE_LABELS,
 		PLACEMENT_TOLERANCE_CM,
-		type LauncherPiece,
 		type PlacementError,
 		type TargetChoice
 	} from '$lib/launcher';
@@ -23,11 +20,6 @@
 	import { degrees, settings } from '$lib/settings.svelte';
 
 	let { error }: { error: PlacementError | null } = $props();
-
-	const pieces: { value: LauncherPiece; label: string }[] = [
-		{ value: 'pollen', label: PIECE_LABELS.pollen },
-		{ value: 'nectar', label: PIECE_LABELS.nectar }
-	];
 
 	const targets: { value: TargetChoice; label: string; title: string }[] = [
 		{ value: 'auto', label: 'Auto', title: 'Aim at the nearer alliance cell' },
@@ -50,15 +42,6 @@
 </script>
 
 <Section title="Aim">
-	{#snippet actions()}
-		<Segmented options={pieces} bind:value={launcher.data.piece} label="Launcher" size="sm">
-			{#snippet option(piece)}
-				<span class="h-2 w-2 rounded-full {PIECE_DOTS[piece.value]}"></span>
-				{piece.label}
-			{/snippet}
-		</Segmented>
-	{/snippet}
-
 	<div class="flex gap-4">
 		<div class="flex flex-col items-center gap-1">
 			<AlignmentGauge {error} />

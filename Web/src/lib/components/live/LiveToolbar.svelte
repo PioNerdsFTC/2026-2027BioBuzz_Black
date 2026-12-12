@@ -33,7 +33,6 @@
 
 	<div class="flex gap-4">
 		<FlywheelReadout piece="pollen" telemetry={robot.launcher.pollen} />
-		<FlywheelReadout piece="nectar" telemetry={robot.launcher.nectar} />
 	</div>
 
 	<StatusText {status} class="ml-auto" />

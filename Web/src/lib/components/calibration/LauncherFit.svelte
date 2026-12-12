@@ -1,11 +1,10 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
-	import Dot from '$lib/components/ui/Dot.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import Section from '$lib/components/ui/Section.svelte';
 	import Stat from '$lib/components/ui/Stat.svelte';
 	import { launcherCalibration as launcher } from '$lib/launcher.svelte';
-	import { predictSpeed, PIECE_DOTS, PIECE_FILLS, PIECE_LABELS } from '$lib/launcher';
+	import { predictSpeed } from '$lib/launcher';
 	import { settings } from '$lib/settings.svelte';
 
 	const W = 300;
@@ -14,7 +13,6 @@
 
 	const regression = $derived(launcher.regression);
 	const points = $derived(launcher.aggregates);
-	const pieces = $derived([...new Set(points.map((point) => point.piece))]);
 
 	/** Axes padded around the data so no dot sits on the frame. */
 	const domain = $derived.by(() => {
@@ -103,7 +101,7 @@
 			{#each points as point (point.trialIds[0])}
 				<g>
 					<title>
-						{PIECE_LABELS[point.piece]} · {settings.length(point.range)}
+						{settings.length(point.range)}
 						{settings.suffix} · {Math.round(point.speed)}{point.count > 1
 							? ` · ${point.count} hits`
 							: ''}
@@ -113,22 +111,12 @@
 						cx={sx(point.range)}
 						cy={sy(point.speed)}
 						r={Math.min(4 + point.count, 7)}
-						class="{PIECE_FILLS[point.piece]} stroke-background-950"
+						class="fill-yellow-300 stroke-background-950"
 						stroke-width="2"
 					/>
 				</g>
 			{/each}
 		</svg>
-
-		{#if pieces.length > 1}
-			<div class="mt-1 flex gap-3 text-xs text-text-500">
-				{#each pieces as piece (piece)}
-					<span class="flex items-center gap-1.5"
-						><Dot color={PIECE_DOTS[piece]} />{PIECE_LABELS[piece]}</span
-					>
-				{/each}
-			</div>
-		{/if}
 
 		{#if regression}
 			<div class="mt-3 flex flex-wrap gap-x-5 gap-y-2">

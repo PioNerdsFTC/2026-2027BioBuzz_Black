@@ -16,13 +16,11 @@ export type LauncherPiece = Piece;
 
 /** Dot colour for each piece, shared by every view. */
 export const PIECE_DOTS: Record<LauncherPiece, string> = {
-	pollen: 'bg-yellow-300',
-	nectar: 'bg-orange-400'
+	pollen: 'bg-yellow-300'
 };
 
 export const PIECE_FILLS: Record<LauncherPiece, string> = {
-	pollen: 'fill-yellow-300',
-	nectar: 'fill-orange-400'
+	pollen: 'fill-yellow-300'
 };
 
 export type LauncherTrial = {
@@ -125,8 +123,7 @@ export const POSITION_BUCKET_CM = 5;
 export const SPEED_BUCKET = 25;
 
 export const PIECE_LABELS: Record<LauncherPiece, string> = {
-	pollen: 'Pollen',
-	nectar: 'Nectar'
+	pollen: 'Pollen'
 };
 
 export type LauncherPreset = { value: string; label: string; x: number; y: number };
@@ -189,7 +186,7 @@ export function newLauncherId(): string {
 }
 
 export function isLauncherPiece(value: unknown): value is LauncherPiece {
-	return value === 'pollen' || value === 'nectar';
+	return value === 'pollen';
 }
 
 function isTargetChoice(value: unknown): value is TargetChoice {

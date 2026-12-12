@@ -10,7 +10,7 @@ export type Action =
 	| { type: 'intake'; duration: number }
 	| { type: 'wait'; duration: number };
 
-export type Piece = 'pollen' | 'nectar';
+export type Piece = 'pollen';
 
 export type ActionType = Action['type'];
 
@@ -83,7 +83,7 @@ export const DEFAULT_TOLERANCE = round(2 * LEGACY_UNIT, 2);
 
 /** Default start heading: face the center of the field from the given position. */
 export function headingToCenter(x: number, y: number): number {
-	return 0.00;
+	return 0.0;
 }
 
 export function defaultStartRotation(alliance: Alliance): number {
@@ -210,17 +210,9 @@ function isAction(value: unknown): value is Action {
 
 	switch (action.type) {
 		case 'shoot':
-			return (
-				(action.piece === 'pollen' || action.piece === 'nectar') &&
-				isNumber(action.count) &&
-				isNumber(action.speed)
-			);
+			return action.piece === 'pollen' && isNumber(action.count) && isNumber(action.speed);
 		case 'aimbot':
-			return (
-				(action.piece === 'pollen' || action.piece === 'nectar') &&
-				isNumber(action.count) &&
-				isNumber(action.power)
-			);
+			return action.piece === 'pollen' && isNumber(action.count) && isNumber(action.power);
 		case 'intake':
 		case 'wait':
 			return isNumber(action.duration);

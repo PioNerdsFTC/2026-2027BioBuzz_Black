@@ -4,7 +4,6 @@
 	import NumberField from '$lib/components/ui/NumberField.svelte';
 	import RowControls from '$lib/components/ui/RowControls.svelte';
 	import Stepper from '$lib/components/ui/Stepper.svelte';
-	import Segmented from '$lib/components/ui/Segmented.svelte';
 	import {
 		clamp,
 		defaultAction,
@@ -15,18 +14,12 @@
 		MAX_POWER,
 		MAX_SHOTS,
 		type Action,
-		type ActionType,
-		type Piece
+		type ActionType
 	} from '$lib/autonomous';
-	import { PIECE_DOTS } from '$lib/launcher';
 
 	let { actions = $bindable() }: { actions: Action[] } = $props();
 
 	const MAX_SPEED = 30000;
-
-	const pieces: { value: Piece; label: string }[] = [
-		{ value: 'pollen', label: 'Pollen' },
-	];
 
 	function move(index: number, offset: number) {
 		const target = index + offset;
@@ -67,13 +60,6 @@
 					max={MAX_SHOTS}
 					onchange={(count) => (action.count = clamp(count, 1, MAX_SHOTS))}
 				/>
-
-				<Segmented options={pieces} bind:value={action.piece} label="Piece" size="sm">
-					{#snippet option(piece)}
-						<span class="h-2 w-2 rounded-full {PIECE_DOTS[piece.value]}"></span>
-						{piece.label}
-					{/snippet}
-				</Segmented>
 
 				{#if action.type === 'shoot'}
 					<NumberField

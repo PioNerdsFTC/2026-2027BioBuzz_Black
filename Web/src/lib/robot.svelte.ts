@@ -41,10 +41,9 @@ class RobotConnection {
 	/** Whether the telemetry WebSocket is open. */
 	streaming = $state(false);
 	pose = $state<Pose>({ x: CENTER, y: CENTER, rotation: 0 });
-	/** Live flywheel telemetry for both launchers; zero until the robot reports. */
+	/** Live flywheel telemetry for the pollen launcher; zero until the robot reports. */
 	launcher = $state<Record<LauncherPiece, LauncherTelemetry>>({
-		pollen: { target: 0, velocity: 0, enabled: false },
-		nectar: { target: 0, velocity: 0, enabled: false }
+		pollen: { target: 0, velocity: 0, enabled: false }
 	});
 	/** False until a valid position arrives, and while Coordination reports no position (-1). */
 	hasPose = $state(false);
@@ -155,8 +154,7 @@ class RobotConnection {
 				const payload = JSON.parse(message.payload);
 
 				this.launcher = {
-					pollen: telemetry(payload?.pollen),
-					nectar: telemetry(payload?.nectar)
+					pollen: telemetry(payload?.pollen)
 				};
 			}
 		} catch (error) {

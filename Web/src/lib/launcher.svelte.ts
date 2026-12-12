@@ -78,7 +78,7 @@ class LauncherCalibration {
 				throw new Error((await response.text()) || `Robot responded with ${response.status}`);
 			}
 
-			this.status.info(`${piece === 'pollen' ? 'Pollen' : 'Nectar'} set to ${Math.round(speed)}`);
+			this.status.info(`Pollen set to ${Math.round(speed)}`);
 		} catch (error) {
 			this.status.error(error);
 		}

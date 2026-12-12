@@ -4,7 +4,6 @@
 		bearing as bearingBetween,
 		distance,
 		CELL_LABELS,
-		PIECE_FILLS,
 		PLACEMENT_TOLERANCE_CM,
 		placementError
 	} from '$lib/launcher';
@@ -90,12 +89,7 @@
 
 	<!-- Recorded valid speeds -->
 	{#each launcher.trials as trial (trial.id)}
-		<circle
-			cx={trial.x}
-			cy={trial.y}
-			r={0.9 * S}
-			class={trial.piece === 'pollen' ? 'fill-yellow-300/60' : 'fill-orange-400/60'}
-		/>
+		<circle cx={trial.x} cy={trial.y} r={0.9 * S} class="fill-yellow-300/60" />
 	{/each}
 
 	<!-- Box where the robot should sit, rotated to face the HIVE -->
