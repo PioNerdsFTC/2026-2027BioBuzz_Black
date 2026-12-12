@@ -1,9 +1,8 @@
 import {
 	DEFAULT_TURRET_SESSION,
-	MAX_SWIVEL_OFFSET,
 	MAX_TURRET_ANGLE,
-	MIN_SWIVEL_OFFSET,
 	MIN_TURRET_ANGLE,
+	clampSwivelOffset,
 	combineTrials,
 	loadTurretState,
 	newTurretId,
@@ -58,7 +57,7 @@ class TurretCalibration {
 
 	setSwivelOffset(value: number) {
 		if (!Number.isFinite(value)) return;
-		this.data.swivelOffset = round(clamp(value, MIN_SWIVEL_OFFSET, MAX_SWIVEL_OFFSET), 0);
+		this.data.swivelOffset = clampSwivelOffset(value);
 	}
 
 	setPlacement(x: number, y: number, preset = 'custom') {
@@ -143,7 +142,7 @@ class TurretCalibration {
 			rotation: pose.rotation,
 			targetX: round(this.target.x, 2),
 			targetY: round(this.target.y, 2),
-			speed: round(speed, 1),
+			speed: round(clamp(speed, MIN_LAUNCH_SPEED, MAX_LAUNCH_SPEED), 1),
 			angle: round(this.data.angle, 2),
 			swivelOffset: round(this.data.swivelOffset, 0),
 			createdAt: Date.now()

@@ -22,13 +22,17 @@
 	);
 	const aligned = $derived(error?.aligned === true);
 	const telemetry = $derived(robot.turret);
+	const hasTelemetry = $derived(robot.hasTurretTelemetry);
 	/** Measured speed when the robot reports it, else the target, so it works without telemetry. */
-	const recordSpeed = $derived(telemetry.velocity > 0 ? telemetry.velocity : turret.data.speed);
-	const canHit = $derived(aligned && recordSpeed > 0);
+	const recordSpeed = $derived(hasTelemetry ? telemetry.velocity : turret.data.speed);
+	const canHit = $derived(aligned && recordSpeed > 0 && (!hasTelemetry || telemetry.enabled));
 
 	function hitTarget() {
 		if (!canHit || !robot.hasPose) return;
-		turret.record(robot.pose, telemetry.velocity > 0 ? telemetry.velocity : undefined);
+		turret.record(
+			robot.pose,
+			hasTelemetry && telemetry.velocity > 0 ? telemetry.velocity : undefined
+		);
 	}
 
 	function exportCsv(rows: TurretTrial[], label: string) {

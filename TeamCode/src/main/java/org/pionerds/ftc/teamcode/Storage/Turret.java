@@ -70,7 +70,7 @@ public class Turret implements LauncherDevice {
 
         final boolean[] launcherToggled = {false};
 
-        UUID toggleLauncher = Scheduler.addTask("toggle-turret-flywheel:down", obj -> {
+        UUID toggleLauncher = Scheduler.addTask("toggle-launcher:down", obj -> {
             if (launcherToggled[0]){
                 disableLauncher();
             } else {
@@ -134,6 +134,7 @@ public class Turret implements LauncherDevice {
     public void enableLauncherPower(double power) {
         isEnabled = true;
         hasOverrideLaunchSpeed = false;
+        overrideLaunchSpeed = 0.00;
         powerOverride = Math.max(0.0, Math.min(1.0, power));
     }
 
@@ -160,7 +161,8 @@ public class Turret implements LauncherDevice {
     }
 
     public void setSwivelOffsetTicks(int offset) {
-        swivelOffsetTicks = Math.max(-500, Math.min(500, offset));
+        int clamped = Math.max(-500, Math.min(500, offset));
+        swivelOffsetTicks = (int) (Math.round(clamped / 5.0) * 5);
     }
 
     public int getSwivelOffsetTicks() {
@@ -223,6 +225,7 @@ public class Turret implements LauncherDevice {
                 Math.min(speed, MAX_LAUNCH_VELOCITY)
         );
         hasOverrideLaunchSpeed = true;
+        powerOverride = null;
 
         Logger.log(
                 name + " velocity set to: " + overrideLaunchSpeed
@@ -258,8 +261,8 @@ public class Turret implements LauncherDevice {
         }
 
         try {
-            // Add the update motor to the OdometryAimbot.java:getDesiredTurretVelocity().
-
+            double speed = Environment.Capabilities.aimbotEnabled ? OdometryAimbot.getTurretFlywheelSpeed() : 0.0;
+            launchMotor.setVelocity(speed > 0 ? speed : 1020.0);
         } catch(Exception e) {
             // Ignore. Aimbot will throw sometimes ~~
         }
@@ -273,6 +276,7 @@ public class Turret implements LauncherDevice {
 
         // Also make sure that it can be called every tick without issue.
         if (swivelMotor == null) return;
+        if (!Scheduler.running) return;
         swivelMotor.setTargetPosition(OdometryAimbot.getTurretSwivelTicks() + swivelOffsetTicks);
         swivelMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         swivelMotor.setVelocity(1000);

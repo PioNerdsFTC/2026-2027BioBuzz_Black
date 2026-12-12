@@ -22,7 +22,9 @@
 	const telemetry = $derived(robot.turret);
 	const target = $derived(turret.data.speed);
 	const ready = $derived(
-		telemetry.enabled && Math.abs(telemetry.velocity - target) <= Math.max(20, target * 0.03)
+		target > 0 &&
+			telemetry.enabled &&
+			Math.abs(telemetry.velocity - target) <= Math.max(20, target * 0.03)
 	);
 
 	/** Changing the speed spins the flywheel straight to it. */
@@ -124,9 +126,13 @@
 		icon="crosshair"
 		class="mt-3 w-full"
 		disabled={!canHit}
-		title={aligned ? 'Record this spot and speed as a hit (Enter)' : 'Line up in the box first'}
+		title={canHit
+			? 'Record this spot and speed as a hit (Enter)'
+			: aligned
+				? 'Spin the flywheel up to record'
+				: 'Line up in the box first'}
 		onclick={onhit}
 	>
-		{aligned ? 'Hit target' : 'Line up to record'}
+		{canHit ? 'Hit target' : aligned ? 'Spin up to record' : 'Line up to record'}
 	</Button>
 </Section>

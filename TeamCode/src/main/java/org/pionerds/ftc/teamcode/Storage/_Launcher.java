@@ -75,6 +75,8 @@ public class _Launcher implements LauncherDevice {
         exit.set(
                 Scheduler.addTask("exit", obj -> {
                     //Scheduler.removeTask(rightTrigger);
+                    disableLauncher();
+                    if (launchMotor != null) launchMotor.setVelocity(0.00);
                     Scheduler.removeTask(toggleLauncher);
                     Scheduler.removeTask(updateLauncher);
                     Scheduler.removeTask(exit.get());

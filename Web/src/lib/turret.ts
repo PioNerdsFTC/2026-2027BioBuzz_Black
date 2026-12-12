@@ -131,8 +131,10 @@ function clampAngle(value: number): number {
 	return round(clamp(value, MIN_TURRET_ANGLE, MAX_TURRET_ANGLE), 2);
 }
 
-function clampSwivelOffset(value: number): number {
-	return round(clamp(value, MIN_SWIVEL_OFFSET, MAX_SWIVEL_OFFSET), 0);
+export function clampSwivelOffset(value: number): number {
+	const clamped = clamp(value, MIN_SWIVEL_OFFSET, MAX_SWIVEL_OFFSET);
+	const snapped = Math.round(clamped / SWIVEL_OFFSET_STEP) * SWIVEL_OFFSET_STEP;
+	return round(snapped, 0);
 }
 
 function clampTrial(trial: TurretTrial): TurretTrial {

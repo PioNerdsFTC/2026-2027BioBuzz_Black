@@ -114,21 +114,10 @@ public class Core {
             if (Globals.has("turret")) {
                 Turret turret = Globals.depend("turret");
 
+                Core.broadcast("turret", turretJson(turret));
                 Core.broadcast(
-                    "turret",
-                    "{ \"target\": " +
-                        jsonNumber(turret.getLaunchVelocity()) +
-                        ", \"velocity\": " +
-                        jsonNumber(turret.getMeasuredVelocity()) +
-                        ", \"enabled\": " +
-                        turret.isEnabled() +
-                        ", \"angle\": " +
-                        jsonNumber(turret.getHoodPosition()) +
-                        ", \"swivelOffset\": " +
-                        jsonNumber(turret.getSwivelOffsetTicks()) +
-                        ", \"swivelPosition\": " +
-                        jsonNumber(turret.getSwivelPositionTicks()) +
-                        " }"
+                    "launcher",
+                    "{ \"pollen\": " + launcherJson(turret) + " }"
                 );
             } else if (Globals.has("launcherPollen")) {
                 LauncherDevice pollen = Globals.depend("launcherPollen");
@@ -508,12 +497,32 @@ public class Core {
                 String payload = body.get("postData");
                 JSONObject json = new JSONObject(payload == null ? "{}" : payload);
 
-                if (json.optBoolean("stop", false)) {
-                    turret.disableLauncher();
+                boolean hasStop =
+                    json.has("stop") && !json.isNull("stop");
+                boolean stop = hasStop && json.getBoolean("stop");
+                boolean hasSpeed =
+                    json.has("speed") && !json.isNull("speed");
+                boolean hasAngle =
+                    json.has("angle") && !json.isNull("angle");
+                boolean hasSwivelOffset =
+                    json.has("swivelOffset") && !json.isNull("swivelOffset");
+
+                if (
+                    !hasStop &&
+                    !hasSpeed &&
+                    !hasAngle &&
+                    !hasSwivelOffset
+                ) {
+                    return NanoHTTPD.newFixedLengthResponse(
+                        NanoHTTPD.Response.Status.BAD_REQUEST,
+                        NanoHTTPD.MIME_PLAINTEXT,
+                        "No turret fields"
+                    );
                 }
 
-                if (json.has("speed") && !json.isNull("speed")) {
-                    double speed = json.getDouble("speed");
+                double speed = 0;
+                if (hasSpeed) {
+                    speed = json.getDouble("speed");
 
                     if (
                         !Double.isFinite(speed) ||
@@ -526,12 +535,11 @@ public class Core {
                             "Turret speed is out of range"
                         );
                     }
-
-                    turret.enableLauncher(speed);
                 }
 
-                if (json.has("angle") && !json.isNull("angle")) {
-                    double angle = json.getDouble("angle");
+                double angle = 0;
+                if (hasAngle) {
+                    angle = json.getDouble("angle");
 
                     if (
                         !Double.isFinite(angle) ||
@@ -544,15 +552,11 @@ public class Core {
                             "Turret angle is out of range"
                         );
                     }
-
-                    turret.setHoodPosition(angle);
                 }
 
-                if (
-                    json.has("swivelOffset") &&
-                    !json.isNull("swivelOffset")
-                ) {
-                    double swivelOffset = json.getDouble("swivelOffset");
+                double swivelOffset = 0;
+                if (hasSwivelOffset) {
+                    swivelOffset = json.getDouble("swivelOffset");
 
                     if (
                         !Double.isFinite(swivelOffset) ||
@@ -565,7 +569,19 @@ public class Core {
                             "Turret swivel offset is out of range"
                         );
                     }
+                }
 
+                if (stop) {
+                    turret.disableLauncher();
+                } else if (hasSpeed) {
+                    turret.enableLauncher(speed);
+                }
+
+                if (hasAngle) {
+                    turret.setHoodPosition(angle);
+                }
+
+                if (hasSwivelOffset) {
                     turret.setSwivelOffsetTicks(
                         (int) Math.round(swivelOffset)
                     );

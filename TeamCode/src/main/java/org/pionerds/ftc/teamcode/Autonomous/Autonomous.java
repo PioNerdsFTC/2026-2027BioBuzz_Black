@@ -280,6 +280,7 @@ public class Autonomous {
     }
 
     public static AutonomousProgram getProgram() {
+        ensureProgramLoaded();
         return program;
     }
 

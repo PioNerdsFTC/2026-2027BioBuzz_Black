@@ -21,7 +21,13 @@
 <Section title="Swivel offset">
 	<div class="flex items-end gap-5">
 		<Stat
-			label="Offset"
+			label="Target"
+			value={Math.round(target)}
+			unit="ticks"
+			title="Swivel offset target saved by calibration"
+		/>
+		<Stat
+			label="Actual offset"
 			value={Math.round(robot.turret.swivelOffset)}
 			unit="ticks"
 			title="Swivel offset reported by the robot"

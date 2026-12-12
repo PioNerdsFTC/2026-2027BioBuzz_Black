@@ -217,6 +217,10 @@ public class AutonomousProgram {
             switch (type) {
                 case "shoot": {
                     String piece = action.getString("piece");
+                    // Legacy saved programs may contain "nectar" actions; ignore them.
+                    if (piece.equals("nectar")) {
+                        continue;
+                    }
                     if (!piece.equals("pollen")) {
                         throw new JSONException(where + " has an unknown game piece '" + piece + "'");
                     }
@@ -232,6 +236,10 @@ public class AutonomousProgram {
                 }
                 case "aimbot": {
                     String piece = action.getString("piece");
+                    // Legacy saved programs may contain "nectar" actions; ignore them.
+                    if (piece.equals("nectar")) {
+                        continue;
+                    }
                     if (!piece.equals("pollen")) {
                         throw new JSONException(where + " has an unknown game piece '" + piece + "'");
                     }

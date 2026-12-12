@@ -18,6 +18,10 @@ public class StorageInitializer {
                     );
                     Globals.add("launcherPollen", turret);
                     Globals.add("turret", turret);
+                    turret.registerVelocityControls(
+                        "increase-pollen-speed:down",
+                        "decrease-pollen-speed:down"
+                    );
                 } else {
                     _Launcher launcherPollen = new _Launcher(
                         "launcherPollen",

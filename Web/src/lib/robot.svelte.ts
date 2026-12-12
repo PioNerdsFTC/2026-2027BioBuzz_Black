@@ -81,6 +81,10 @@ class RobotConnection {
 	});
 	/** False until a valid position arrives, and while Coordination reports no position (-1). */
 	hasPose = $state(false);
+	/** True once a launcher telemetry message has arrived. */
+	hasLauncherTelemetry = $state(false);
+	/** True once a turret telemetry message has arrived. */
+	hasTurretTelemetry = $state(false);
 	logs = $state<LogEntry[]>([]);
 
 	#nextLogId = 0;
@@ -111,6 +115,8 @@ class RobotConnection {
 			};
 
 			const open = () => {
+				this.hasLauncherTelemetry = false;
+				this.hasTurretTelemetry = false;
 				socket = new WebSocket(`ws://${location.hostname}:8081`);
 
 				socket.onopen = () => {
@@ -127,6 +133,8 @@ class RobotConnection {
 				socket.onclose = () => {
 					this.streaming = false;
 					this.hasPose = false;
+					this.hasLauncherTelemetry = false;
+					this.hasTurretTelemetry = false;
 					if (!stopped) reconnectTimer = setTimeout(open, RECONNECT_MS);
 				};
 			};
@@ -187,6 +195,7 @@ class RobotConnection {
 			if (message.type === 'launcher') {
 				const payload = JSON.parse(message.payload);
 
+				this.hasLauncherTelemetry = true;
 				this.launcher = {
 					pollen: telemetry(payload?.pollen)
 				};
@@ -195,6 +204,7 @@ class RobotConnection {
 			if (message.type === 'turret') {
 				const payload = JSON.parse(message.payload);
 
+				this.hasTurretTelemetry = true;
 				this.turret = turretTelemetry(payload);
 			}
 		} catch (error) {

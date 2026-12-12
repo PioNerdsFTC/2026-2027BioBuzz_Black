@@ -159,7 +159,7 @@ export const LAUNCHER_PRESETS = launcherPresets();
 
 export function clampPlacement(value: number, _axis: 'x' | 'y'): number {
 	const edge = ROBOT_SIZE / 2;
-	return round(clamp(value, edge, FIELD_CM - edge), 1);
+	return clamp(round(value, 1), edge, FIELD_CM - edge);
 }
 
 export function defaultPlacement() {

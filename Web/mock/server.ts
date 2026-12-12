@@ -397,7 +397,6 @@ const httpServer = Bun.serve({
 				}
 
 				turretState.swivelOffset = Math.round(body.swivelOffset);
-				turretState.swivelPosition = turretState.swivelOffset;
 			}
 
 			return jsonResponse(turretState);

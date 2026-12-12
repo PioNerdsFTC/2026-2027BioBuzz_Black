@@ -24,13 +24,17 @@
 	);
 	const aligned = $derived(error?.aligned === true);
 	const telemetry = $derived(robot.launcher[launcher.data.piece]);
+	const hasTelemetry = $derived(robot.hasLauncherTelemetry);
 	/** Measured speed when the robot reports it, else the target, so it works without telemetry. */
-	const recordSpeed = $derived(telemetry.velocity > 0 ? telemetry.velocity : launcher.data.speed);
-	const canHit = $derived(aligned && recordSpeed > 0);
+	const recordSpeed = $derived(hasTelemetry ? telemetry.velocity : launcher.data.speed);
+	const canHit = $derived(aligned && recordSpeed > 0 && (!hasTelemetry || telemetry.enabled));
 
 	function hitTarget() {
 		if (!canHit || !robot.hasPose) return;
-		launcher.record(robot.pose, telemetry.velocity > 0 ? telemetry.velocity : undefined);
+		launcher.record(
+			robot.pose,
+			hasTelemetry && telemetry.velocity > 0 ? telemetry.velocity : undefined
+		);
 	}
 
 	function exportCsv(rows: LauncherTrial[], label: string) {
