@@ -34,6 +34,8 @@ import org.pionerds.ftc.teamcode.Coordination.Coordination;
 import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Globals;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
+import org.pionerds.ftc.teamcode.Storage.LauncherDevice;
+import org.pionerds.ftc.teamcode.Storage.Turret;
 import org.pionerds.ftc.teamcode.Storage._Launcher;
 
 public class Core {
@@ -109,22 +111,33 @@ public class Core {
             if (now - lastLauncherBroadcast[0] < 100) return;
             lastLauncherBroadcast[0] = now;
 
-            if (
-                !Globals.has("launcherPollen") ||
-                !Globals.has("launcherNectar")
-            ) return;
+            if (Globals.has("turret")) {
+                Turret turret = Globals.depend("turret");
 
-            _Launcher pollen = Globals.depend("launcherPollen");
-            _Launcher nectar = Globals.depend("launcherNectar");
+                Core.broadcast(
+                    "turret",
+                    "{ \"target\": " +
+                        jsonNumber(turret.getLaunchVelocity()) +
+                        ", \"velocity\": " +
+                        jsonNumber(turret.getMeasuredVelocity()) +
+                        ", \"enabled\": " +
+                        turret.isEnabled() +
+                        ", \"angle\": " +
+                        jsonNumber(turret.getHoodPosition()) +
+                        ", \"swivelOffset\": " +
+                        jsonNumber(turret.getSwivelOffsetTicks()) +
+                        ", \"swivelPosition\": " +
+                        jsonNumber(turret.getSwivelPositionTicks()) +
+                        " }"
+                );
+            } else if (Globals.has("launcherPollen")) {
+                LauncherDevice pollen = Globals.depend("launcherPollen");
 
-            Core.broadcast(
-                "launcher",
-                "{ \"pollen\": " +
-                    launcherJson(pollen) +
-                    ", \"nectar\": " +
-                    launcherJson(nectar) +
-                    " }"
-            );
+                Core.broadcast(
+                    "launcher",
+                    "{ \"pollen\": " + launcherJson(pollen) + " }"
+                );
+            }
         });
     }
 
@@ -400,27 +413,22 @@ public class Core {
                 );
             }
 
+            if (Globals.has("turret")) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.CONFLICT,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "Launcher is not available"
+                );
+            }
+
             Map<String, String> body = new HashMap<>();
             session.parseBody(body);
 
             try {
                 String payload = body.get("postData");
                 JSONObject json = new JSONObject(payload == null ? "{}" : payload);
-                String piece = json.optString("piece", "pollen");
 
-                if (!piece.equals("pollen") && !piece.equals("nectar")) {
-                    return NanoHTTPD.newFixedLengthResponse(
-                        NanoHTTPD.Response.Status.BAD_REQUEST,
-                        NanoHTTPD.MIME_PLAINTEXT,
-                        "Unknown launcher piece: " + piece
-                    );
-                }
-
-                String name = piece.equals("nectar")
-                    ? "launcherNectar"
-                    : "launcherPollen";
-
-                if (!Globals.has(name)) {
+                if (!Globals.has("launcherPollen")) {
                     return NanoHTTPD.newFixedLengthResponse(
                         NanoHTTPD.Response.Status.CONFLICT,
                         NanoHTTPD.MIME_PLAINTEXT,
@@ -428,7 +436,17 @@ public class Core {
                     );
                 }
 
-                _Launcher launcher = Globals.depend(name);
+                Object device = Globals.depend("launcherPollen");
+
+                if (!(device instanceof _Launcher)) {
+                    return NanoHTTPD.newFixedLengthResponse(
+                        NanoHTTPD.Response.Status.CONFLICT,
+                        NanoHTTPD.MIME_PLAINTEXT,
+                        "Launcher is not available"
+                    );
+                }
+
+                _Launcher launcher = (_Launcher) device;
 
                 if (json.optBoolean("stop", false)) {
                     launcher.disableLauncher();
@@ -438,7 +456,7 @@ public class Core {
                     if (
                         !Double.isFinite(speed) ||
                         speed < 0 ||
-                        speed > _Launcher.MAX_LAUNCH_VELOCITY
+                        speed > 3000.0
                     ) {
                         return NanoHTTPD.newFixedLengthResponse(
                             NanoHTTPD.Response.Status.BAD_REQUEST,
@@ -460,6 +478,109 @@ public class Core {
                     NanoHTTPD.Response.Status.BAD_REQUEST,
                     NanoHTTPD.MIME_PLAINTEXT,
                     "Invalid launcher request: " + e.getMessage()
+                );
+            }
+        });
+
+        manager.register(ROUTE_PREFIX + "/api/turret", session -> {
+            if (session.getMethod() != NanoHTTPD.Method.POST) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "POST only"
+                );
+            }
+
+            if (!Globals.has("turret")) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.CONFLICT,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "Turret is not available"
+                );
+            }
+
+            Turret turret = Globals.depend("turret");
+
+            Map<String, String> body = new HashMap<>();
+            session.parseBody(body);
+
+            try {
+                String payload = body.get("postData");
+                JSONObject json = new JSONObject(payload == null ? "{}" : payload);
+
+                if (json.optBoolean("stop", false)) {
+                    turret.disableLauncher();
+                }
+
+                if (json.has("speed") && !json.isNull("speed")) {
+                    double speed = json.getDouble("speed");
+
+                    if (
+                        !Double.isFinite(speed) ||
+                        speed < 0 ||
+                        speed > 3000.0
+                    ) {
+                        return NanoHTTPD.newFixedLengthResponse(
+                            NanoHTTPD.Response.Status.BAD_REQUEST,
+                            NanoHTTPD.MIME_PLAINTEXT,
+                            "Turret speed is out of range"
+                        );
+                    }
+
+                    turret.enableLauncher(speed);
+                }
+
+                if (json.has("angle") && !json.isNull("angle")) {
+                    double angle = json.getDouble("angle");
+
+                    if (
+                        !Double.isFinite(angle) ||
+                        angle < 0.0 ||
+                        angle > 1.0
+                    ) {
+                        return NanoHTTPD.newFixedLengthResponse(
+                            NanoHTTPD.Response.Status.BAD_REQUEST,
+                            NanoHTTPD.MIME_PLAINTEXT,
+                            "Turret angle is out of range"
+                        );
+                    }
+
+                    turret.setHoodPosition(angle);
+                }
+
+                if (
+                    json.has("swivelOffset") &&
+                    !json.isNull("swivelOffset")
+                ) {
+                    double swivelOffset = json.getDouble("swivelOffset");
+
+                    if (
+                        !Double.isFinite(swivelOffset) ||
+                        swivelOffset < -500 ||
+                        swivelOffset > 500
+                    ) {
+                        return NanoHTTPD.newFixedLengthResponse(
+                            NanoHTTPD.Response.Status.BAD_REQUEST,
+                            NanoHTTPD.MIME_PLAINTEXT,
+                            "Turret swivel offset is out of range"
+                        );
+                    }
+
+                    turret.setSwivelOffsetTicks(
+                        (int) Math.round(swivelOffset)
+                    );
+                }
+
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.OK,
+                    "application/json",
+                    turretJson(turret)
+                );
+            } catch (JSONException e) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.BAD_REQUEST,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "Invalid turret request: " + e.getMessage()
                 );
             }
         });
@@ -627,7 +748,7 @@ public class Core {
         return Double.isFinite(value) ? Double.toString(value) : "null";
     }
 
-    private static String launcherJson(_Launcher launcher) {
+    private static String launcherJson(LauncherDevice launcher) {
         return (
             "{ \"target\": " +
             jsonNumber(launcher.getLaunchVelocity()) +
@@ -635,6 +756,24 @@ public class Core {
             jsonNumber(launcher.getMeasuredVelocity()) +
             ", \"enabled\": " +
             launcher.isEnabled() +
+            " }"
+        );
+    }
+
+    private static String turretJson(Turret turret) {
+        return (
+            "{ \"target\": " +
+            jsonNumber(turret.getLaunchVelocity()) +
+            ", \"velocity\": " +
+            jsonNumber(turret.getMeasuredVelocity()) +
+            ", \"enabled\": " +
+            turret.isEnabled() +
+            ", \"angle\": " +
+            jsonNumber(turret.getHoodPosition()) +
+            ", \"swivelOffset\": " +
+            jsonNumber(turret.getSwivelOffsetTicks()) +
+            ", \"swivelPosition\": " +
+            jsonNumber(turret.getSwivelPositionTicks()) +
             " }"
         );
     }
