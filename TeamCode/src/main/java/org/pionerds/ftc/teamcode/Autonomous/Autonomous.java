@@ -33,7 +33,7 @@ public class Autonomous {
     private static final double ROTATION_TOLERANCE = Math.toRadians(2);
 
     /** How long the launcher needs to reach speed before the first shot. */
-    private static final double LAUNCHER_SPIN_UP_MS = 1000;
+    private static final double LAUNCHER_SPIN_UP_MS = 1500;
     /** How long the feed servo runs per piece launched. */
     private static final double FEED_MS = 400;
 
@@ -53,6 +53,8 @@ public class Autonomous {
             LAUNCH_ON,
             LAUNCH_POWER,
             LAUNCH_OFF,
+            FEED_ON,
+            FEED_OFF,
             INTAKE_ON,
             INTAKE_OFF,
             FLOWER_ON,
@@ -402,6 +404,8 @@ public class Autonomous {
 
                     spinning = action.piece;
 
+                    // Feed only once the launcher has had time to spin up.
+                    ops.add(new Op(Op.Kind.FEED_ON, action.piece, 0));
                     ops.add(new Op(Op.Kind.DELAY, null, FEED_MS * action.count));
 
                     boolean nextIsSameShot =
@@ -411,6 +415,7 @@ public class Autonomous {
                         actions.get(i + 1).piece.equals(action.piece);
 
                     if (!nextIsSameShot) {
+                        ops.add(new Op(Op.Kind.FEED_OFF, action.piece, 0));
                         ops.add(new Op(Op.Kind.LAUNCH_OFF, action.piece, 0));
                         spinning = null;
                     }
@@ -458,6 +463,12 @@ public class Autonomous {
                     break;
                 case LAUNCH_OFF:
                     setLauncher(op.piece, false, 0);
+                    break;
+                case FEED_ON:
+                    AutonomousActions.feedPollen();
+                    break;
+                case FEED_OFF:
+                    AutonomousActions.stopFeedingPollen();
                     break;
                 case INTAKE_ON:
                     setIntake(true);

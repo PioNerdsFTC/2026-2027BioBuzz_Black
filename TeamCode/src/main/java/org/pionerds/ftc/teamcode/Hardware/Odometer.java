@@ -117,6 +117,7 @@ public class Odometer {
 
         // Using calculated regression from DESMOS
         return value * 0.97407;
+        //return value;
 
     }
 

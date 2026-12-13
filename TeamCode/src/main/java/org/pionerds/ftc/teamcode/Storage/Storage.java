@@ -157,13 +157,13 @@ public class Storage {
     }
 
     public static void enableFlowerServo() {
-        if (flowerServo0 != null) flowerServo0.setPosition(1.0);
-        //if (flowerServo1 != null) flowerServo1.setPosition(1.0);
+        if (flowerServo0 != null) flowerServo0.setPosition(0.38);
+        if (flowerServo1 != null) flowerServo1.setPosition(0.11);
     }
 
     public static void disableFlowerServo() {
-        if (flowerServo0 != null) flowerServo0.setPosition(0.5);
-        //if (flowerServo1 != null) flowerServo1.setPower(UNKNOWN);
+        if (flowerServo0 != null) flowerServo0.setPosition(0.75);
+        if (flowerServo1 != null) flowerServo1.setPosition(0.53);
     }
 
 //    // Currently Unused

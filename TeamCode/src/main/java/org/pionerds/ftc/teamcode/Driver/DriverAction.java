@@ -17,7 +17,8 @@ public enum DriverAction {
     LID_DOWN,
     LID_UP,
     TRIGGER_RESET,
-    TURN_RIGHT;
+    TURN_RIGHT,
+    ORIENT_TO_TARGET;
 
     public String toString() {
         return this.name().toLowerCase().replace('_', '-');

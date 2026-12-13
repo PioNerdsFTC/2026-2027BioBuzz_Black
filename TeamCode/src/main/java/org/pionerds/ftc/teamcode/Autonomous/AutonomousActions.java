@@ -47,25 +47,31 @@ public class AutonomousActions {
         if(!Environment.Capabilities.launchers) return;
         // Enable the pollen launcher
         launcherPollen.enableLauncher();
-
-        // Enable the feeding servo for the pollen launcher
-        Storage.enableTransfer();
     }
 
     public static void launchPollen(double speed) {
         if(!Environment.Capabilities.launchers) return;
         // Enable the pollen launcher
         launcherPollen.enableLauncher(speed);
-
-        // Enable the feeding servo for the pollen launcher
-        Storage.enableTransfer();
     }
 
     /** Run the pollen launcher open-loop at a fixed power (autonomous aimbot). */
     public static void launchPollenPower(double power) {
         if(!Environment.Capabilities.launchers) return;
         launcherPollen.enableLauncherPower(power);
+    }
+
+    /** Enable the feeding servo, pushing a piece into the spinning pollen launcher. */
+    public static void feedPollen() {
+        if(!Environment.Capabilities.launchers) return;
         Storage.enableTransfer();
+        Storage.enableIntake();
+    }
+
+    /** Disable the feeding servo for the pollen launcher. */
+    public static void stopFeedingPollen() {
+        if(!Environment.Capabilities.launchers) return;
+        Storage.disableTransfer();
     }
 
     public static void stopLaunchingPollen() {
@@ -75,6 +81,7 @@ public class AutonomousActions {
 
         // Disable the feeding servo for the pollen launcher
         Storage.disableTransfer();
+        //Storage.disableIntake();
     }
 
     private static double delayStart = 0.00;

@@ -11,6 +11,7 @@ import org.pionerds.ftc.teamcode.Autonomous.Autonomous;
 import org.pionerds.ftc.teamcode.Autonomous.AutonomousActions;
 import org.pionerds.ftc.teamcode.Coordination.Coordination;
 import org.pionerds.ftc.teamcode.Driver.DriverConfigurations;
+import org.pionerds.ftc.teamcode.Driver.OrientationController;
 import org.pionerds.ftc.teamcode.Drivetrain.Drivetrain;
 import org.pionerds.ftc.teamcode.Drivetrain.RobotCentricDrivetrain;
 import org.pionerds.ftc.teamcode.Hardware.Hardware;
@@ -292,6 +293,8 @@ public class Scheduler {
     static Coordination coordination = new Coordination();
     static DriverConfigurations driverConfigurations =
         new DriverConfigurations();
+    static OrientationController orientationController =
+        new OrientationController();
     static Drivetrain drivetrain = new Drivetrain();
     static RobotCentricDrivetrain robotCentricDrivetrain = new RobotCentricDrivetrain();
     static Autonomous autonomous = new Autonomous();

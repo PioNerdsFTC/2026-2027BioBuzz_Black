@@ -30,6 +30,11 @@ public class DriverConfigurations {
                             DriverAction.TOGGLE_FLOWER,
                             true
                     )
+                    .addControl(
+                            DriverInput.RIGHT_BUMPER,
+                            DriverAction.ORIENT_TO_TARGET,
+                            true
+                    )
             ;
 
                 //.addControl(DriverInput.A, DriverAction.TRIGGER_INTAKE, true)

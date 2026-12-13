@@ -100,6 +100,8 @@ public class Driver {
     }
 
     public double rightStickX() {
+        if (OrientationController.isActive()) return OrientationController.getTurnPower();
+
         return gamepad.right_stick_x;
     }
 
