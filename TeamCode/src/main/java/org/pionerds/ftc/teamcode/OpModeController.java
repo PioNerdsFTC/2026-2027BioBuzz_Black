@@ -38,6 +38,7 @@ public final class OpModeController {
         status.put("state", stateName(opModeManager));
         status.put("active", activeName(opModeManager));
         status.put("alliance", allianceName());
+        status.put("invertDrive", DriveSettings.invertDrive());
 
         JSONArray opmodes = new JSONArray();
         List<OpModeMeta> registered = RegisteredOpModes.getInstance().getOpModes();
