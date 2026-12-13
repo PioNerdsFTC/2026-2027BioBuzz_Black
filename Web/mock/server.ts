@@ -577,7 +577,9 @@ function programError(body: unknown): string | null {
 					inRange(action.count, 1, 8) &&
 					inRange(action.power, 0, 1)) ||
 				(action?.type === 'intake' && inRange(action.duration, 0, 30000)) ||
-				(action?.type === 'wait' && inRange(action.duration, 0, 30000));
+				(action?.type === 'wait' && inRange(action.duration, 0, 30000)) ||
+				action?.type === 'flower_on' ||
+				action?.type === 'flower_off';
 
 			if (!valid) return `${where} has an invalid action ${JSON.stringify(action)}`;
 		}

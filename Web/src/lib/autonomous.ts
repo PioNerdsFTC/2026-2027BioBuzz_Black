@@ -8,7 +8,9 @@ export type Action =
 	| { type: 'shoot'; piece: Piece; count: number; speed: number }
 	| { type: 'aimbot'; piece: Piece; count: number; power: number }
 	| { type: 'intake'; duration: number }
-	| { type: 'wait'; duration: number };
+	| { type: 'wait'; duration: number }
+	| { type: 'flower_on' }
+	| { type: 'flower_off' };
 
 export type Piece = 'pollen';
 
@@ -95,14 +97,18 @@ export const ACTION_LABELS: Record<ActionType, string> = {
 	shoot: 'Shoot',
 	aimbot: 'Aimbot',
 	intake: 'Intake',
-	wait: 'Wait'
+	wait: 'Wait',
+	flower_on: 'Flower on',
+	flower_off: 'Flower off'
 };
 
 export const ACTION_ICONS: Record<ActionType, IconName> = {
 	shoot: 'launcher',
 	aimbot: 'aimbot',
 	intake: 'intake',
-	wait: 'wait'
+	wait: 'wait',
+	flower_on: 'flower',
+	flower_off: 'flower'
 };
 
 const STORAGE_KEY = 'autonomous-program';
@@ -144,6 +150,9 @@ export function defaultAction(type: ActionType, previous?: Action): Action {
 			return { type, duration: 1000 };
 		case 'wait':
 			return { type, duration: 500 };
+		case 'flower_on':
+		case 'flower_off':
+			return { type };
 	}
 }
 
@@ -197,6 +206,10 @@ export function describeAction(action: Action): string {
 			return `Intake ${action.duration / 1000}s`;
 		case 'wait':
 			return `Wait ${action.duration / 1000}s`;
+		case 'flower_on':
+			return 'Flower on';
+		case 'flower_off':
+			return 'Flower off';
 	}
 }
 
@@ -216,6 +229,9 @@ function isAction(value: unknown): value is Action {
 		case 'intake':
 		case 'wait':
 			return isNumber(action.duration);
+		case 'flower_on':
+		case 'flower_off':
+			return true;
 		default:
 			return false;
 	}

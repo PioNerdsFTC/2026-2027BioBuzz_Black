@@ -55,6 +55,8 @@ public class Autonomous {
             LAUNCH_OFF,
             INTAKE_ON,
             INTAKE_OFF,
+            FLOWER_ON,
+            FLOWER_OFF,
             DELAY,
         }
 
@@ -174,6 +176,7 @@ public class Autonomous {
             RobotCentricDrivetrain.overrideDriver(AutonomousActions.puppetDriver);
 
             clearQueues();
+            AutonomousActions.disableFlowerLoader();
 
             opQueue.addAll(expand(current.startActions));
             stepQueue.addAll(current.steps);
@@ -420,6 +423,12 @@ public class Autonomous {
                 case WAIT:
                     ops.add(new Op(Op.Kind.DELAY, null, action.value));
                     break;
+                case FLOWER_ON:
+                    ops.add(new Op(Op.Kind.FLOWER_ON));
+                    break;
+                case FLOWER_OFF:
+                    ops.add(new Op(Op.Kind.FLOWER_OFF));
+                    break;
             }
         }
 
@@ -455,6 +464,12 @@ public class Autonomous {
                     break;
                 case INTAKE_OFF:
                     setIntake(false);
+                    break;
+                case FLOWER_ON:
+                    AutonomousActions.enableFlowerLoader();
+                    break;
+                case FLOWER_OFF:
+                    AutonomousActions.disableFlowerLoader();
                     break;
                 case DELAY:
                     opsResumeAt = opTimer.milliseconds() + op.value;

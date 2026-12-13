@@ -96,7 +96,7 @@
 			{:else if action.type === 'intake'}
 				<span class="text-text-600">for</span>
 				{@render seconds(action)}
-			{:else}
+			{:else if action.type === 'wait'}
 				{@render seconds(action)}
 			{/if}
 
