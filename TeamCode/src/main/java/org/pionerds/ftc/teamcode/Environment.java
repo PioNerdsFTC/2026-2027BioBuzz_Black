@@ -11,7 +11,9 @@ public class Environment {
         public static boolean launchers = true;
         public static boolean aimbotEnabled = true;
         public static boolean useTurret = false;
-        public static boolean isOppositeDriveTele = true;
+        // Inverts the teleop drive sticks. Set from the dashboard (see DriveSettings) on the web
+        // server thread and read by the robot loop.
+        public static volatile boolean isOppositeDriveTele = true;
         public static String sharedEncoderForTurretSwivelName = "drive0";
     }
 

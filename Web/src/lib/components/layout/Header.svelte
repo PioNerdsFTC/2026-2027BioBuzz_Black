@@ -1,6 +1,7 @@
 <script lang="ts">
 	import AllianceToggle from './AllianceToggle.svelte';
 	import ConnectionStatus from './ConnectionStatus.svelte';
+	import DriveInvert from './DriveInvert.svelte';
 	import OpModeControls from './OpModeControls.svelte';
 	import Segmented from '$lib/components/ui/Segmented.svelte';
 	import { settings, type DisplayUnit, type Mode } from '$lib/settings.svelte';
@@ -23,6 +24,7 @@
 
 	<div class="ml-auto flex items-center gap-4">
 		<OpModeControls />
+		<DriveInvert />
 		<Segmented options={units} bind:value={settings.unit} label="Display units" size="sm" />
 		<ConnectionStatus />
 	</div>

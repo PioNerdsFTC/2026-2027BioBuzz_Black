@@ -55,6 +55,8 @@ public class Core {
     public static void start(Context context) {
         Log.i(TAG, "Initializing hooks");
 
+        DriveSettings.load(context);
+
         Scheduler.addTask("log:new:debug", str -> {
             Core.broadcast(
                 "log",
@@ -308,6 +310,57 @@ public class Core {
                     NanoHTTPD.Response.Status.BAD_REQUEST,
                     NanoHTTPD.MIME_PLAINTEXT,
                     "Invalid alliance request: " + e.getMessage()
+                );
+            }
+        });
+
+        manager.register(ROUTE_PREFIX + "/api/drive", session -> {
+            if (session.getMethod() == NanoHTTPD.Method.GET) {
+                return driveResponse();
+            }
+
+            if (session.getMethod() != NanoHTTPD.Method.POST) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.METHOD_NOT_ALLOWED,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "GET or POST only"
+                );
+            }
+
+            Map<String, String> body = new HashMap<>();
+            session.parseBody(body);
+
+            try {
+                String payload = body.get("postData");
+                JSONObject json = new JSONObject(payload == null ? "{}" : payload);
+
+                if (!(json.opt("invert") instanceof Boolean)) {
+                    return NanoHTTPD.newFixedLengthResponse(
+                        NanoHTTPD.Response.Status.BAD_REQUEST,
+                        NanoHTTPD.MIME_PLAINTEXT,
+                        "\"invert\" must be true or false"
+                    );
+                }
+
+                boolean invert = json.getBoolean("invert");
+
+                if (invert != DriveSettings.invertDrive()) {
+                    DriveSettings.setInvertDrive(invert);
+                    Logger.log("Teleop drive inverted: " + invert);
+                }
+
+                return driveResponse();
+            } catch (JSONException e) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.BAD_REQUEST,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "Invalid drive request: " + e.getMessage()
+                );
+            } catch (IOException e) {
+                return NanoHTTPD.newFixedLengthResponse(
+                    NanoHTTPD.Response.Status.INTERNAL_ERROR,
+                    NanoHTTPD.MIME_PLAINTEXT,
+                    "Could not save drive settings: " + e.getMessage()
                 );
             }
         });
@@ -716,6 +769,14 @@ public class Core {
             //            webSocket.send(new FtcWebSocketMessage(WS_NAMESPACE, "echo", message.getPayload()));
             return true;
         }
+    }
+
+    private static NanoHTTPD.Response driveResponse() {
+        return NanoHTTPD.newFixedLengthResponse(
+            NanoHTTPD.Response.Status.OK,
+            "application/json",
+            "{ \"invert\": " + DriveSettings.invertDrive() + " }"
+        );
     }
 
     private static NanoHTTPD.Response allianceResponse() {

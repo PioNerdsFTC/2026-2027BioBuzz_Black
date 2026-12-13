@@ -1,5 +1,6 @@
 import { untrack } from 'svelte';
 import type { Alliance } from './autonomous';
+import { drive } from './drive.svelte';
 import { StatusMessage } from './status.svelte';
 
 /** Mirrors the states the robot controller reports from `OpModeManagerImpl`. */
@@ -98,6 +99,7 @@ class OpModeController {
 		} catch {
 			// Forget the robot's side while it is unreachable, so it is pushed again on reconnect
 			this.robotAlliance = null;
+			drive.inverted = null;
 			// The connection status already reports an unreachable robot.
 		}
 	}
@@ -176,6 +178,8 @@ class OpModeController {
 		if (payload.alliance === 'red' || payload.alliance === 'blue') {
 			this.robotAlliance = payload.alliance;
 		}
+
+		if (typeof payload.invertDrive === 'boolean') drive.inverted = payload.invertDrive;
 
 		const previousActive = this.active;
 		this.state = isState(payload.state) ? payload.state : 'unknown';
