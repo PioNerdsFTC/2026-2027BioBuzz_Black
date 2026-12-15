@@ -1,6 +1,7 @@
 package org.pionerds.ftc.teamcode;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.pionerds.ftc.teamcode.Driver.PuppetDriver;
@@ -12,6 +13,7 @@ import org.pionerds.ftc.teamcode.Storage.LauncherDevice;
 import org.pionerds.ftc.teamcode.Storage.Storage;
 
 @Autonomous(name = "Auto-Backup")
+@Disabled
 public class AutoBackup extends LinearOpMode {
 
     @Override

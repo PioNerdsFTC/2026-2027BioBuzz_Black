@@ -12,6 +12,7 @@ import org.pionerds.ftc.teamcode.Storage.LauncherDevice;
 import org.pionerds.ftc.teamcode.Storage.Storage;
 
 @Autonomous(name = "Auto-Backup-BlueShort")
+@Disabled
 public class AutoBackupBlueShort extends LinearOpMode {
 
     @Override
