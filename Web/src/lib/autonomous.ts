@@ -16,6 +16,15 @@ export type Piece = 'pollen';
 
 export type ActionType = Action['type'];
 
+/** A position on the field, in centimetres. */
+export type Point = { x: number; y: number };
+
+/**
+ * Control points of a leg's cubic Bézier curve, in centimetres: (x1, y1) pulls the path away from
+ * where the leg begins and (x2, y2) pulls it toward where the leg ends.
+ */
+export type Curve = { x1: number; y1: number; x2: number; y2: number };
+
 /**
  * A single autonomous waypoint, in centimetres on both axes.
  * The robot considers a waypoint reached once it is within `tolerance` on each axis.
@@ -24,6 +33,11 @@ export type Waypoint = {
 	x: number;
 	y: number;
 	tolerance: number;
+	/**
+	 * Bends the leg that arrives at this waypoint (from the previous waypoint, or the start) into
+	 * a cubic Bézier curve. Undefined drives a straight line.
+	 */
+	curve?: Curve;
 	/** Target heading in radians, or undefined to keep the current heading. */
 	rotation?: number;
 	/** Run the intake while driving to this waypoint. */
@@ -134,6 +148,89 @@ export function normalizeAngle(angle: number): number {
 	return ((((angle + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI;
 }
 
+/**
+ * A starting curve for a leg: both control points bowed to one side of the straight line, so the
+ * curve is visible and the handles can be grabbed. Picks the side that keeps them on the field.
+ */
+export function defaultCurve(from: Point, to: Point): Curve {
+	const dx = to.x - from.x;
+	const dy = to.y - from.y;
+	const length = Math.hypot(dx, dy);
+
+	// Unit normal to the leg; arbitrary when the leg has no length
+	const nx = length > 0 ? -dy / length : 0;
+	const ny = length > 0 ? dx / length : 1;
+	const bow = Math.max(length * 0.2, 10);
+
+	const build = (side: number): Curve => ({
+		x1: from.x + dx / 3 + nx * bow * side,
+		y1: from.y + dy / 3 + ny * bow * side,
+		x2: from.x + (2 * dx) / 3 + nx * bow * side,
+		y2: from.y + (2 * dy) / 3 + ny * bow * side
+	});
+	const onField = (curve: Curve) =>
+		[curve.x1, curve.y1, curve.x2, curve.y2].every((value) => value >= 0 && value <= FIELD_CM);
+
+	const curve = [build(1), build(-1)].find(onField) ?? build(1);
+
+	return {
+		x1: round(clamp(curve.x1), 2),
+		y1: round(clamp(curve.y1), 2),
+		x2: round(clamp(curve.x2), 2),
+		y2: round(clamp(curve.y2), 2)
+	};
+}
+
+/** The point a fraction `t` (0-1) of the way along the Bézier parameter of a leg. */
+export function curvePoint(from: Point, curve: Curve, to: Point, t: number): Point {
+	const u = 1 - t;
+	const a = u * u * u;
+	const b = 3 * u * u * t;
+	const c = 3 * u * t * t;
+	const d = t * t * t;
+
+	return {
+		x: a * from.x + b * curve.x1 + c * curve.x2 + d * to.x,
+		y: a * from.y + b * curve.y1 + c * curve.y2 + d * to.y
+	};
+}
+
+/** Direction of travel along a leg's curve at parameter `t`, in radians (0 faces +x). */
+export function curveHeading(from: Point, curve: Curve, to: Point, t: number): number {
+	const u = 1 - t;
+	const dx =
+		3 * u * u * (curve.x1 - from.x) +
+		6 * u * t * (curve.x2 - curve.x1) +
+		3 * t * t * (to.x - curve.x2);
+	const dy =
+		3 * u * u * (curve.y1 - from.y) +
+		6 * u * t * (curve.y2 - curve.y1) +
+		3 * t * t * (to.y - curve.y2);
+
+	// A cusp has no direction; fall back to the straight line
+	return Math.hypot(dx, dy) < 1e-9 ? Math.atan2(to.y - from.y, to.x - from.x) : Math.atan2(dy, dx);
+}
+
+/** Length of a leg's curve in centimetres (a 32-step polyline: well within a millimetre). */
+export function curveLength(from: Point, curve: Curve, to: Point): number {
+	const steps = 32;
+	let length = 0;
+	let last: Point = from;
+
+	for (let i = 1; i <= steps; i++) {
+		const point = curvePoint(from, curve, to, i / steps);
+		length += Math.hypot(point.x - last.x, point.y - last.y);
+		last = point;
+	}
+
+	return length;
+}
+
+/** SVG path data for a leg's curve. */
+export function curvePath(from: Point, curve: Curve, to: Point): string {
+	return `M ${from.x} ${from.y} C ${curve.x1} ${curve.y1}, ${curve.x2} ${curve.y2}, ${to.x} ${to.y}`;
+}
+
 export function defaultAction(type: ActionType, previous?: Action): Action {
 	switch (type) {
 		case 'shoot':
@@ -191,7 +288,15 @@ export function mirrorProgram(program: Program): Program {
 			...point,
 			x: flip(point.x),
 			y: flip(point.y),
-			rotation: turn(point.rotation)
+			rotation: turn(point.rotation),
+			...(point.curve && {
+				curve: {
+					x1: flip(point.curve.x1),
+					y1: flip(point.curve.y1),
+					x2: flip(point.curve.x2),
+					y2: flip(point.curve.y2)
+				}
+			})
 		}))
 	};
 }
@@ -251,16 +356,34 @@ function parseActions(value: unknown): Action[] {
 		.filter(isAction);
 }
 
+/** A usable curve, or undefined (a straight leg) when it is missing or malformed. */
+function parseCurve(value: unknown, scale: number): Curve | undefined {
+	if (!value || typeof value !== 'object') return undefined;
+	const curve = value as Record<string, unknown>;
+
+	if (![curve.x1, curve.y1, curve.x2, curve.y2].every(isNumber)) return undefined;
+
+	return {
+		x1: clamp((curve.x1 as number) * scale),
+		y1: clamp((curve.y1 as number) * scale),
+		x2: clamp((curve.x2 as number) * scale),
+		y2: clamp((curve.y2 as number) * scale)
+	};
+}
+
 function parseWaypoint(value: unknown, scale = 1): Waypoint | null {
 	if (!value || typeof value !== 'object') return null;
 	const point = value as Record<string, unknown>;
 
 	if (!isNumber(point.x) || !isNumber(point.y) || !isNumber(point.tolerance)) return null;
 
+	const curve = parseCurve(point.curve, scale);
+
 	return {
 		x: clamp(point.x * scale),
 		y: clamp(point.y * scale),
 		tolerance: clamp(point.tolerance * scale, 0.1, MAX_TOLERANCE),
+		...(curve && { curve }),
 		rotation: isNumber(point.rotation) ? normalizeAngle(point.rotation) : undefined,
 		intake: point.intake === true,
 		actions: parseActions(point.actions)

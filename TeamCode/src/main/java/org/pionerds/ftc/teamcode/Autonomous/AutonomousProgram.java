@@ -66,6 +66,25 @@ public class AutonomousProgram {
         }
     }
 
+    /**
+     * Control points of the cubic Bézier curve a leg follows, in centimetres. The curve runs from
+     * the previous waypoint (or the start) to the waypoint that owns it: (x1, y1) pulls the path
+     * away from where the leg begins and (x2, y2) pulls it toward where the leg ends.
+     */
+    public static class Curve {
+        public final double x1;
+        public final double y1;
+        public final double x2;
+        public final double y2;
+
+        public Curve(double x1, double y1, double x2, double y2) {
+            this.x1 = x1;
+            this.y1 = y1;
+            this.x2 = x2;
+            this.y2 = y2;
+        }
+    }
+
     public static class Step {
         public final double x;
         public final double y;
@@ -78,13 +97,21 @@ public class AutonomousProgram {
         public final boolean intake;
         public final List<Action> actions;
 
+        /** How to get here from the previous waypoint, or null to drive in a straight line. */
+        public final Curve curve;
+
         public Step(double x, double y, double tolerance, Double rotation, boolean intake, List<Action> actions) {
+            this(x, y, tolerance, rotation, intake, actions, null);
+        }
+
+        public Step(double x, double y, double tolerance, Double rotation, boolean intake, List<Action> actions, Curve curve) {
             this.x = x;
             this.y = y;
             this.tolerance = tolerance;
             this.rotation = rotation;
             this.intake = intake;
             this.actions = Collections.unmodifiableList(new ArrayList<>(actions));
+            this.curve = curve;
         }
     }
 
@@ -151,7 +178,8 @@ public class AutonomousProgram {
                     tolerance,
                     rotation,
                     point.optBoolean("intake", false),
-                    parseActions(point.optJSONArray("actions"), where)
+                    parseActions(point.optJSONArray("actions"), where),
+                    parseCurve(point, where, scale)
             ));
         }
 
@@ -185,6 +213,14 @@ public class AutonomousProgram {
 
                 if (step.rotation != null) waypoint.put("rotation", step.rotation);
 
+                if (step.curve != null) {
+                    waypoint.put("curve", new JSONObject()
+                            .put("x1", step.curve.x1)
+                            .put("y1", step.curve.y1)
+                            .put("x2", step.curve.x2)
+                            .put("y2", step.curve.y2));
+                }
+
                 waypoints.put(waypoint);
             }
 
@@ -200,6 +236,21 @@ public class AutonomousProgram {
         double max = Coordination.FIELD_CM / scale;
         if (!(value >= 0 && value <= max)) throw new JSONException(where + " " + key + " is out of range");
         return value * scale;
+    }
+
+    /** The waypoint's optional "curve" object, or null for a straight leg. */
+    private static Curve parseCurve(JSONObject point, String where, double scale) throws JSONException {
+        if (!point.has("curve") || point.isNull("curve")) return null;
+
+        JSONObject curve = point.getJSONObject("curve");
+        String curveWhere = where + " curve";
+
+        return new Curve(
+                coordinate(curve, "x1", curveWhere, scale),
+                coordinate(curve, "y1", curveWhere, scale),
+                coordinate(curve, "x2", curveWhere, scale),
+                coordinate(curve, "y2", curveWhere, scale)
+        );
     }
 
     private static double rotation(JSONObject point, String where) throws JSONException {

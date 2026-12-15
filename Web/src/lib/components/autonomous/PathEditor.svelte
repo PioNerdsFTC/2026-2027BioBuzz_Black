@@ -5,7 +5,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import RowControls from '$lib/components/ui/RowControls.svelte';
 	import NumberField from '$lib/components/ui/NumberField.svelte';
-	import { clamp, clampStart, normalizeAngle, MAX_TOLERANCE, type Waypoint } from '$lib/autonomous';
+	import { clamp, normalizeAngle, MAX_TOLERANCE, type Waypoint } from '$lib/autonomous';
 	import { editor } from '$lib/editor.svelte';
 	import { settings } from '$lib/settings.svelte';
 
@@ -14,9 +14,9 @@
 	const program = $derived(editor.program);
 	const waypoints = $derived(program.waypoints);
 
-	function setCoordinate(point: Waypoint, key: 'x' | 'y' | 'tolerance', value: number) {
+	function setTolerance(point: Waypoint, value: number) {
 		if (!Number.isFinite(value)) return;
-		point[key] = key === 'tolerance' ? clamp(value, 0.1, MAX_TOLERANCE) : clamp(value);
+		point.tolerance = clamp(value, 0.1, MAX_TOLERANCE);
 	}
 
 	function setRotation(point: { rotation?: number }, value: number) {
@@ -77,12 +77,12 @@
 				></span>
 			{/snippet}
 			{#snippet fields()}
-				{@render length(program.start.x, 'Start x', (value) => {
-					if (Number.isFinite(value)) program.start.x = clampStart(value);
-				})}
-				{@render length(program.start.y, 'Start y', (value) => {
-					if (Number.isFinite(value)) program.start.y = clampStart(value);
-				})}
+				{@render length(program.start.x, 'Start x', (value) =>
+					editor.moveNode('start', { x: value })
+				)}
+				{@render length(program.start.y, 'Start y', (value) =>
+					editor.moveNode('start', { y: value })
+				)}
 				<span></span>
 				{@render heading(program.start, 'Start heading')}
 			{/snippet}
@@ -104,17 +104,51 @@
 				{/snippet}
 				{#snippet fields()}
 					{@render length(point.x, `Waypoint ${i + 1} x`, (value) =>
-						setCoordinate(point, 'x', value)
+						editor.moveNode(i, { x: value })
 					)}
 					{@render length(point.y, `Waypoint ${i + 1} y`, (value) =>
-						setCoordinate(point, 'y', value)
+						editor.moveNode(i, { y: value })
 					)}
 					{@render length(point.tolerance, `Waypoint ${i + 1} tolerance`, (value) =>
-						setCoordinate(point, 'tolerance', value)
+						setTolerance(point, value)
 					)}
 					{@render heading(point, `Waypoint ${i + 1} heading`)}
 				{/snippet}
+				{#snippet details()}
+					{#if point.curve}
+						<div
+							class="mb-2 grid grid-cols-[3.5rem_repeat(4,4.75rem)] items-center gap-2 text-xs text-text-700"
+						>
+							<span title="Control points of the curve arriving here: two (x, y) pairs">Curve</span>
+							{@render length(point.curve.x1, `Waypoint ${i + 1} curve handle 1 x`, (value) =>
+								editor.setHandle(i, 1, { x: value })
+							)}
+							{@render length(point.curve.y1, `Waypoint ${i + 1} curve handle 1 y`, (value) =>
+								editor.setHandle(i, 1, { y: value })
+							)}
+							{@render length(point.curve.x2, `Waypoint ${i + 1} curve handle 2 x`, (value) =>
+								editor.setHandle(i, 2, { x: value })
+							)}
+							{@render length(point.curve.y2, `Waypoint ${i + 1} curve handle 2 y`, (value) =>
+								editor.setHandle(i, 2, { y: value })
+							)}
+						</div>
+					{/if}
+				{/snippet}
 				{#snippet controls()}
+					<button
+						class="grid h-6 w-6 place-items-center rounded-sm {point.curve
+							? 'bg-accent-300/20 text-accent-200'
+							: 'text-text-700 hover:text-text-300'}"
+						aria-label="Curve the leg to waypoint {i + 1}"
+						aria-pressed={!!point.curve}
+						title={point.curve
+							? 'Curved leg · click to drive straight'
+							: 'Drive a curve to this waypoint instead of a straight line'}
+						onclick={() => editor.toggleCurve(i)}
+					>
+						<Icon name="curve" size={14} />
+					</button>
 					<button
 						class="grid h-6 w-6 place-items-center rounded-sm {point.intake
 							? 'bg-yellow-300/20 text-yellow-300'

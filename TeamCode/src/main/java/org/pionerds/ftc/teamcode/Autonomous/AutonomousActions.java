@@ -113,9 +113,10 @@ public class AutonomousActions {
 
 
     /*
-     * Motion control. Translation runs a PID on the straight-line distance to the waypoint and
-     * drives along the unit vector toward it, so the path stays straight while the speed ramps
-     * up (slew limit), cruises, and eases into the target (P + D). Heading has its own PID, used
+     * Motion control. Translation runs a PID on the distance still to go and drives along the unit
+     * vector toward where it is headed, while the speed ramps up (slew limit), cruises, and eases
+     * into the target (P + D). A straight leg heads straight at the waypoint; a curved leg heads
+     * for a point a little ahead on the curve (see driveAlongPath). Heading has its own PID, used
      * both to turn in place and to hold heading while translating.
      *
      * Translation gains are in power per cm, heading gains in power per radian.
@@ -124,6 +125,13 @@ public class AutonomousActions {
     // Heading gains (P, I, D, static-friction feed-forward). kD is the anti-overshoot knob:
     // raise it to calm the swing; lower kP/kI if it still circles the target.
     public static final PIDController headingPid = new PIDController(0.8, 0.02, 0.18, 0.06);
+
+    /**
+     * How far ahead of its place on a curve the robot aims, in centimetres. Shorter tracks the
+     * curve more tightly but gets twitchy; longer is smoother but cuts tight corners (a curve of
+     * radius R is cut by about lookahead^2 / 8R, i.e. 1 cm on a 50 cm radius).
+     */
+    public static final double PATH_LOOKAHEAD_CM = 20;
 
     /** Minimum translation power needed to break static friction / internal resistance. */
     private static final double TRANSLATION_BREAKAWAY_POWER = 0.2;
@@ -172,19 +180,61 @@ public class AutonomousActions {
      * @param holdHeading heading to hold while driving, in radians, or null to not correct it
      */
     public static boolean driveToPosition(double x, double y, double t, Double holdHeading){
-        double dt = motionDt();
-
         double Δx = x - Coordination.xCm();
         double Δy = y - Coordination.yCm();
-        double distance = Math.hypot(Δx, Δy);
+
+        driveToward(Δx, Δy, Math.hypot(Δx, Δy), t, holdHeading);
+
+        return (Math.abs(Δx) <= t && Math.abs(Δy) <= t);
+    }
+
+    /**
+     * Drive along a curve instead of straight at its end: head for the point
+     * {@link #PATH_LOOKAHEAD_CM} ahead of the robot's place on the curve, which pulls it back onto
+     * the curve if it has drifted off. Speed is the same PID as {@link #driveToPosition}, fed the
+     * distance still to go along the curve.
+     *
+     * @param path the curve being followed
+     * @param progress how far along the curve the robot is, in centimetres of arc length
+     * @param t tolerance in centimetres
+     * @param holdHeading heading to hold while driving, in radians, or null to not correct it
+     */
+    public static boolean driveAlongPath(BezierPath path, double progress, double t, Double holdHeading) {
+        double x = Coordination.xCm();
+        double y = Coordination.yCm();
+
+        double[] carrot = path.pointAt(progress + PATH_LOOKAHEAD_CM);
+
+        // Once the carrot reaches the end of the curve this is a straight run at the end point
+        double remaining = Math.max(0, path.length() - progress);
+        double toEnd = Math.hypot(path.endX() - x, path.endY() - y);
+
+        // The robot can be off the curve, so "remaining" alone could read zero while it is still
+        // far from the end point; the larger of the two never undersells the distance left, and
+        // matches the straight-line distance on the final approach.
+        driveToward(carrot[0] - x, carrot[1] - y, Math.max(remaining, toEnd), t, holdHeading);
+
+        return (Math.abs(path.endX() - x) <= t && Math.abs(path.endY() - y) <= t);
+    }
+
+    /**
+     * Shared by straight and curved driving.
+     *
+     * @param dirX field x of the direction to drive in (any length)
+     * @param dirY field y of the direction to drive in (any length)
+     * @param error distance the translation PID should work down to zero, in centimetres
+     */
+    private static void driveToward(double dirX, double dirY, double error, double t, Double holdHeading) {
+        double dt = motionDt();
 
         // Stop pushing once inside half the tolerance, so it doesn't hunt around the target.
         translationPid.deadzone = t / 2;
-        double power = translationPid.update(distance, dt);
+        double power = translationPid.update(error, dt);
 
         double forward = 0, right = 0;
-        if (distance > 1e-6) {
-            double[] robot = Coordination.fieldToRobot(Δx / distance, Δy / distance);
+        double length = Math.hypot(dirX, dirY);
+        if (length > 1e-6) {
+            double[] robot = Coordination.fieldToRobot(dirX / length, dirY / length);
             forward = robot[0] * power;
             right = robot[1] * power;
         }
@@ -204,8 +254,6 @@ public class AutonomousActions {
             puppetDriver.setX(right);
             puppetDriver.setY(forward);
         }
-
-        return (Math.abs(Δx) <= t && Math.abs(Δy) <= t);
     }
 
     public static boolean driveToPosition(double x, double y, double t) {

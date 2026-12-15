@@ -41,6 +41,20 @@ type Position = {
 	rotation: number;
 };
 
+type OpModeInfo = {
+	name: string;
+	group: string;
+	autonomous: boolean;
+};
+
+const OP_MODES: OpModeInfo[] = [
+	{ name: 'Tele', group: 'TeleOp', autonomous: false },
+	{ name: 'Auto', group: 'Autonomous', autonomous: true },
+	{ name: 'Auto-Backup', group: 'Autonomous', autonomous: true }
+];
+
+type OpModeState = 'not-started' | 'init' | 'running' | 'stopped';
+
 const subscribers = new Set<ServerWebSocket<unknown>>();
 const subscriptions = new WeakMap<ServerWebSocket<unknown>, Set<string>>();
 
@@ -48,6 +62,12 @@ let healthy = process.env.MOCK_UNHEALTHY !== '1';
 // Mirrors AutonomousProgram.java: stored as-is once validated
 let autonomousProgram: unknown = { units: 'cm', start: null, startActions: [], waypoints: [] };
 let positionOverride: (Position & { until: number }) | null = null;
+let opModeState: OpModeState = 'not-started';
+/** Mirrors `Environment.Parameters.alliance`; the robot defaults to blue. */
+let alliance: 'red' | 'blue' = 'blue';
+let activeOpMode: string | null = null;
+/** Mirrors `Environment.Capabilities.isOppositeDriveTele`, which the robot persists to disk. */
+let invertDrive = true;
 
 const launcherState = { target: 0, velocity: 0, enabled: false };
 const turretState = {
@@ -164,6 +184,16 @@ function currentPosition(): Position {
 function round(value: number, digits: number): number {
 	const factor = 10 ** digits;
 	return Math.round(value * factor) / factor;
+}
+
+function opmodeStatus() {
+	return {
+		state: opModeState,
+		active: activeOpMode,
+		alliance,
+		invertDrive,
+		opmodes: OP_MODES
+	};
 }
 
 function broadcast(type: string, payload: string) {
@@ -285,6 +315,95 @@ const httpServer = Bun.serve({
 
 		if (pathname === `${ROUTE_PREFIX}/api/get-health`) {
 			return textResponse(healthy ? 'ok' : 'unhealthy', healthy ? 200 : 503);
+		}
+
+		if (pathname === `${ROUTE_PREFIX}/api/opmode`) {
+			if (request.method === 'GET') return jsonResponse(opmodeStatus());
+			if (request.method !== 'POST') return textResponse('GET or POST only', 405);
+
+			const body = await readJson(request);
+			const action = body.action;
+
+			if (action === 'init') {
+				const name = body.name;
+
+				if (typeof name !== 'string' || !OP_MODES.some((opmode) => opmode.name === name)) {
+					return textResponse(`Unknown OpMode: ${String(name)}`, 400);
+				}
+
+				if (opModeState === 'running') {
+					return textResponse('Stop the running OpMode before initializing another', 409);
+				}
+
+				activeOpMode = name;
+				opModeState = 'init';
+				sendLog({ type: 'info', tag: 'OpMode', msg: `Initialized ${name}` });
+				return jsonResponse(opmodeStatus());
+			}
+
+			if (action === 'start') {
+				if (opModeState !== 'init') {
+					return textResponse('Initialize the OpMode before starting it', 409);
+				}
+
+				opModeState = 'running';
+				sendLog({ type: 'info', tag: 'OpMode', msg: `Started ${activeOpMode}` });
+				return jsonResponse(opmodeStatus());
+			}
+
+			if (action === 'stop') {
+				if (opModeState !== 'running' && opModeState !== 'init') {
+					return textResponse('No OpMode is running or initialized', 409);
+				}
+
+				sendLog({ type: 'info', tag: 'OpMode', msg: `Stopped ${activeOpMode}` });
+				opModeState = 'stopped';
+				activeOpMode = null;
+				return jsonResponse(opmodeStatus());
+			}
+
+			return textResponse(`Unknown OpMode action: ${String(action)}`, 400);
+		}
+
+		if (pathname === `${ROUTE_PREFIX}/api/alliance`) {
+			if (request.method === 'GET') return jsonResponse({ alliance });
+			if (request.method !== 'POST') return textResponse('GET or POST only', 405);
+
+			const body = await readJson(request);
+			const side = body.alliance;
+
+			if (side !== 'red' && side !== 'blue') {
+				return textResponse('Alliance must be "red" or "blue"', 400);
+			}
+
+			if (side !== alliance && opModeState === 'running') {
+				return textResponse('Stop the running OpMode before switching sides', 409);
+			}
+
+			if (side !== alliance) {
+				alliance = side;
+				sendLog({ type: 'info', tag: 'Core', msg: `Alliance set to ${side}` });
+			}
+
+			return jsonResponse({ alliance });
+		}
+
+		if (pathname === `${ROUTE_PREFIX}/api/drive`) {
+			if (request.method === 'GET') return jsonResponse({ invert: invertDrive });
+			if (request.method !== 'POST') return textResponse('GET or POST only', 405);
+
+			const body = await readJson(request);
+
+			if (typeof body.invert !== 'boolean') {
+				return textResponse('"invert" must be true or false', 400);
+			}
+
+			if (body.invert !== invertDrive) {
+				invertDrive = body.invert;
+				sendLog({ type: 'info', tag: 'Core', msg: `Teleop drive inverted: ${invertDrive}` });
+			}
+
+			return jsonResponse({ invert: invertDrive });
 		}
 
 		if (pathname === `${ROUTE_PREFIX}/api/trigger-init`) {
@@ -606,6 +725,20 @@ function programError(body: unknown): string | null {
 		}
 		if (point.rotation != null && !isFiniteNumber(point.rotation)) {
 			return `${where} rotation is not a number`;
+		}
+		if (point.curve != null) {
+			const curve = point.curve as Record<string, unknown>;
+			if (
+				typeof curve !== 'object' ||
+				!(
+					inRange(curve.x1, 0, max) &&
+					inRange(curve.y1, 0, max) &&
+					inRange(curve.x2, 0, max) &&
+					inRange(curve.y2, 0, max)
+				)
+			) {
+				return `${where} curve is out of range`;
+			}
 		}
 
 		const error = actionsError(point.actions, where);

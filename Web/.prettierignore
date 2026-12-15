@@ -7,3 +7,8 @@ bun.lockb
 
 # Miscellaneous
 /static/
+
+# Test artefacts
+/tests/e2e/.build
+/tests/e2e/.results
+/tests/e2e/.report

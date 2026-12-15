@@ -24,7 +24,8 @@ import org.pionerds.ftc.teamcode.Logging.Logger;
 import org.pionerds.ftc.teamcode.Orchestration.Scheduler;
 
 /**
- * Runs the dashboard's {@link AutonomousProgram}: drives to each waypoint, then runs its actions.
+ * Runs the dashboard's {@link AutonomousProgram}: drives to each waypoint (in a straight line, or
+ * along the curve the dashboard drew for the leg), then runs its actions.
  * Actions are in {@link AutonomousActions}. This class is the orchestrator of AutonomousActions & AutonomousPrograms
  */
 public class Autonomous {
@@ -178,6 +179,10 @@ public class Autonomous {
             RobotCentricDrivetrain.overrideDriver(AutonomousActions.puppetDriver);
 
             clearQueues();
+
+            // The first leg begins at the start pose (setStart above moved Coordination there)
+            legStartX = start != null ? start[0] : Coordination.xCm();
+            legStartY = start != null ? start[1] : Coordination.yCm();
             AutonomousActions.disableFlowerLoader();
 
             opQueue.addAll(expand(current.startActions));
@@ -289,6 +294,35 @@ public class Autonomous {
         return program;
     }
 
+    /**
+     * Where the leg being driven began: the previous waypoint (or the start pose). A curved leg is
+     * drawn from here, which is where the dashboard draws it, not from wherever the robot happened
+     * to stop within the previous waypoint's tolerance.
+     */
+    private static double legStartX = Double.NaN;
+    private static double legStartY = Double.NaN;
+
+    /** Step whose curve {@link #activePath} was built for; null when none has been set up. */
+    private static Step pathStep = null;
+    /** The curve being followed, or null when the step is a straight run. */
+    private static BezierPath activePath = null;
+    /** How far along {@link #activePath} the robot has got, in cm. Only ever grows. */
+    private static double pathProgress = 0;
+
+    /**
+     * How far ahead of its progress the robot looks for its place on the curve. Wide enough to
+     * catch it up after a bump, narrow enough that a curve passing close to itself cannot snatch
+     * the robot onto a later stretch.
+     */
+    private static final double PATH_SEARCH_CM = 60;
+
+    /**
+     * A curved leg only counts as finished once the robot has this many tolerances of curve left or
+     * fewer. Being within tolerance of the end point is not enough on its own: a loop that comes
+     * back to where it started is "there" before it has gone anywhere.
+     */
+    private static final double PATH_FINISH_TOLERANCES = 2;
+
     private enum Phase { NONE, TRANSLATE, ROTATE }
 
     /** Step and phase the PID controllers are currently tracking; a change resets them. */
@@ -310,6 +344,9 @@ public class Autonomous {
     /** Drive toward the step's position, then its heading, then queue its actions. */
     public static void moveToPositionTick(Step step) {
         PuppetDriver puppet = AutonomousActions.puppetDriver;
+
+        preparePath(step);
+        trackPathProgress();
 
         if (!isPositionReached(step)) {
             enterPhase(step, Phase.TRANSLATE);
@@ -333,6 +370,10 @@ public class Autonomous {
         stepQueue.remove(0);
         opQueue.addAll(expand(step.actions));
 
+        legStartX = step.x;
+        legStartY = step.y;
+        clearPath();
+
         Logger.debug(
             "Autonomous: reached (" + step.x + ", " + step.y + "), " +
                 stepQueue.size() + " waypoints left"
@@ -345,12 +386,87 @@ public class Autonomous {
      * field error into the drivetrain's frame via {@link Coordination#fieldToRobot}.
      */
     private static void drivePositionToward(Step step) {
+        if (activePath != null) {
+            AutonomousActions.driveAlongPath(
+                activePath,
+                pathProgress,
+                step.tolerance,
+                holdHeading
+            );
+            return;
+        }
+
         AutonomousActions.driveToPosition(
             step.x,
             step.y,
             step.tolerance,
             holdHeading
         );
+    }
+
+    /**
+     * Builds the step's curve the first time the step is looked at. A step without a curve, or
+     * whose curve has collapsed to a point, is driven straight.
+     */
+    private static void preparePath(Step step) {
+        if (step == pathStep) return;
+
+        clearPath();
+        pathStep = step;
+
+        if (step.curve == null) return;
+
+        if (!Double.isFinite(legStartX) || !Double.isFinite(legStartY)) {
+            // Nothing to draw the curve from (no start pose and no position yet)
+            Logger.warn("Autonomous: no start for a curved leg, driving it straight");
+            return;
+        }
+
+        BezierPath path;
+        try {
+            path = new BezierPath(
+                legStartX, legStartY,
+                step.curve.x1, step.curve.y1,
+                step.curve.x2, step.curve.y2,
+                step.x, step.y
+            );
+        } catch (IllegalArgumentException e) {
+            Logger.warn("Autonomous: unusable curve, driving it straight");
+            return;
+        }
+
+        if (!(path.length() > 1e-6)) return;
+
+        activePath = path;
+        Logger.log(
+            "Autonomous: following a " + Math.round(path.length()) + " cm curve to (" +
+                step.x + ", " + step.y + ")"
+        );
+    }
+
+    /** Moves the robot's place on the curve forward to where it now is; never backward. */
+    private static void trackPathProgress() {
+        if (activePath == null) return;
+
+        double x = Coordination.xCm();
+        double y = Coordination.yCm();
+        // OTOS can drop out for a tick; keep the last known place rather than poisoning it
+        if (!Double.isFinite(x) || !Double.isFinite(y)) return;
+
+        double found = activePath.project(
+            x,
+            y,
+            pathProgress,
+            pathProgress + PATH_SEARCH_CM
+        );
+
+        pathProgress = Math.max(pathProgress, found);
+    }
+
+    private static void clearPath() {
+        pathStep = null;
+        activePath = null;
+        pathProgress = 0;
     }
 
     private static void driveRotationToward(double target) {
@@ -363,9 +479,15 @@ public class Autonomous {
     private static boolean isPositionReached(Step step) {
         double tolerance = step.tolerance;
 
-        return (
+        boolean near =
             Math.abs(step.x - Coordination.xCm()) <= tolerance &&
-            Math.abs(step.y - Coordination.yCm()) <= tolerance
+            Math.abs(step.y - Coordination.yCm()) <= tolerance;
+
+        if (!near || activePath == null) return near;
+
+        return (
+            activePath.length() - pathProgress <=
+            PATH_FINISH_TOLERANCES * tolerance
         );
     }
 
@@ -525,6 +647,9 @@ public class Autonomous {
 
         activeStep = null;
         activePhase = Phase.NONE;
+        clearPath();
+        legStartX = Double.NaN;
+        legStartY = Double.NaN;
         if (AutonomousActions.puppetDriver != null) AutonomousActions.resetMotion();
 
         setLauncher("pollen", false, 0);

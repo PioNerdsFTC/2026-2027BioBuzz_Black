@@ -15,7 +15,8 @@
 		actions = $bindable(),
 		marker,
 		fields,
-		controls
+		controls,
+		details
 	}: {
 		selected: boolean;
 		onselect: () => void;
@@ -24,6 +25,8 @@
 		/** Four cells: x, y, tolerance, heading. */
 		fields: Snippet;
 		controls?: Snippet;
+		/** Extra rows shown above the actions while the row is selected. */
+		details?: Snippet;
 	} = $props();
 </script>
 
@@ -55,6 +58,7 @@
 
 	{#if selected}
 		<div class="ml-10 pr-2 pb-3">
+			{@render details?.()}
 			<ActionList bind:actions />
 		</div>
 	{/if}

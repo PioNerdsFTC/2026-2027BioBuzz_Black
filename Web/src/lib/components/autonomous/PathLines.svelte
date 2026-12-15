@@ -1,5 +1,14 @@
 <script lang="ts">
-	import { FIELD_CM, ROBOT_SIZE, type Program, type Selection } from '$lib/autonomous';
+	import {
+		FIELD_CM,
+		ROBOT_SIZE,
+		curveHeading,
+		curveLength,
+		curvePath,
+		curvePoint,
+		type Program,
+		type Selection
+	} from '$lib/autonomous';
 
 	let { program, selected }: { program: Program; selected: Selection } = $props();
 
@@ -10,17 +19,30 @@
 
 	const nodes = $derived([program.start, ...program.waypoints]);
 
+	/** Which of `nodes` (the start, then each waypoint) is selected, or -1. */
+	const selectedNode = $derived(selected === 'start' ? 0 : selected === null ? -1 : selected + 1);
+
 	/** Each leg, split into its midpoint (for the direction arrow) and its drawable path. */
 	const legs = $derived(
 		nodes.slice(1).map((to, i) => {
 			const from = nodes[i];
+			const curve = program.waypoints[i].curve;
+			const mid = curve
+				? curvePoint(from, curve, to, 0.5)
+				: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+
 			return {
-				x: (from.x + to.x) / 2,
-				y: (from.y + to.y) / 2,
-				angle: deg(Math.atan2(to.y - from.y, to.x - from.x)),
-				points: `${from.x},${from.y} ${to.x},${to.y}`,
-				long: Math.hypot(to.x - from.x, to.y - from.y) > 6 * S,
-				intake: program.waypoints[i].intake
+				x: mid.x,
+				y: mid.y,
+				angle: deg(
+					curve ? curveHeading(from, curve, to, 0.5) : Math.atan2(to.y - from.y, to.x - from.x)
+				),
+				d: curve ? curvePath(from, curve, to) : `M ${from.x} ${from.y} L ${to.x} ${to.y}`,
+				long:
+					(curve ? curveLength(from, curve, to) : Math.hypot(to.x - from.x, to.y - from.y)) > 6 * S,
+				intake: program.waypoints[i].intake,
+				// Handles are shown for the legs touching the selected point
+				guides: curve && (selectedNode === i || selectedNode === i + 1) ? { from, to, curve } : null
 			};
 		})
 	);
@@ -46,8 +68,8 @@
 	{/each}
 
 	{#each legs as leg}
-		<polyline
-			points={leg.points}
+		<path
+			d={leg.d}
 			fill="none"
 			class={leg.intake ? 'stroke-yellow-300' : 'stroke-accent-200/80'}
 			stroke-width={(leg.intake ? 0.7 : 0.45) * S}
@@ -63,6 +85,20 @@
 				stroke-width={0.45 * S}
 				stroke-linecap="round"
 				stroke-linejoin="round"
+			/>
+		{/if}
+	{/each}
+
+	<!-- Curve handles: a line from each end of a curved leg to its control point -->
+	{#each legs as leg}
+		{#if leg.guides}
+			<path
+				d="M {leg.guides.from.x} {leg.guides.from.y} L {leg.guides.curve.x1} {leg.guides.curve
+					.y1} M {leg.guides.to.x} {leg.guides.to.y} L {leg.guides.curve.x2} {leg.guides.curve.y2}"
+				fill="none"
+				class="stroke-accent-300/70"
+				stroke-width={0.25 * S}
+				stroke-dasharray="{0.8 * S} {0.6 * S}"
 			/>
 		{/if}
 	{/each}
